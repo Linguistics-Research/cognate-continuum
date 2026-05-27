@@ -1,0 +1,16 @@
+/dist
+/venv
+__pycache__
+PHOR_*.xlsx
+
+# data to be ignored
+*table*-x*.csv
+*table*-x*.xlsx
+*table*-x*.csv
+*table*-vx*.xlsx
+*_quick.csv
+*_quick.xlsx
+notebooks/data/output/
+.DS_Store
+~$*.xlsx
+*.egg-info

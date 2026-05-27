@@ -1,0 +1,33 @@
+[project]
+name = "cognate-continuum"
+version = "0.1.0"
+description = "Linguistic algorithms and web scraping package for analyzing relationships between translation equivalents. Includes PHOR-in-One, Phonetic Leveshtein Distance, PPS, and more linguistics specific algorithms."
+requires-python = ">=3.10"
+
+dependencies = [
+    "beautifulsoup4",
+    "requests",
+    "lxml",
+    "fake-useragent",
+    "tenacity",
+    "python-Levenshtein",
+    "textdistance",
+    "regex",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "uvicorn[standard]",
+    "ipykernel",
+    "pandas",
+    "openpyxl",
+    "TestPyPI",
+]
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
