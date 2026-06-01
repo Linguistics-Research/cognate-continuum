@@ -96,13 +96,10 @@ class PPSTransform:
 	@staticmethod
 	def extract_syllable_change(ame_ipa: str | None, es_ipa: str | None) -> int:
 		"""
-		Detect whether the number of syllables differs between the two forms. (SyllC)
+		Detect whether the number of syllables differs between the two forms (SyllC)
 
 		This uses a single deterministic syllable heuristic over the canonicalized
-		forms: count vowel nuclei, treat stress marks as boundaries, and ignore
-		formatting marks. The earlier PPS prototype skipped stress marks entirely;
-		the boundary-aware version matches the paper examples and the spreadsheet
-		validation data better, so we keep it as the only production rule.
+		forms: count vowel nuclei, treats specified marks as syllable breaks.
 		"""
 		ame_clean, es_clean = PPSTransform.normalize_pair(ame_ipa, es_ipa)
 		return 1 if PPSTransform._syllable_count(ame_clean) != PPSTransform._syllable_count(es_clean) else 0
@@ -744,9 +741,10 @@ class PPSTransform:
 		# Previous PPS prototype skipped stress marks, which made stressed hiatus
 		# collapse in several reference examples. The current single rule treats
 		# stress marks as boundaries, keeps explicit separators, and ignores only
-		# formatting marks/length marks so the count stays deterministic.
-		boundary = {"ˈ", "'", "ˌ", ".", " ", ",", "/", "[", "]", "(", ")"}
-		skip_non_boundary = {"ː", "ˑ", "̃"}
+		# formatting marks. It was determined that "ː" (lengthening), should be considered
+		# a boundary (aka syllable break). multi_char_vowels (dipthongs) of course are considered
+		boundary = {"ˈ", "'", "ˌ", ".", " ", ",", "/", "[", "]", "(", ")", "ː", ":"}
+		skip_non_boundary = {"ˑ", "̃"}
 
 		if not ipa_text:
 			return None

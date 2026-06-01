@@ -1,9 +1,10 @@
 /dist
 /venv
 __pycache__
-PHOR_*.xlsx
+/build
 
 # data to be ignored
+PHOR_*.xlsx
 *table*-x*.csv
 *table*-x*.xlsx
 *table*-x*.csv

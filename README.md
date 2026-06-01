@@ -19,5 +19,10 @@ venv/scripts/activate
 
 ### Install dev dependencies 
 ```bash
-pip install pyproject.toml
+pip install -e ".[dev]"
 ```
+
+
+### Run tests
+- Run all tests with `pytest` in terminal
+- Run specific tests by `pytest -q tests/<test_file>`
