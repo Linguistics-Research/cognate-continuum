@@ -813,3 +813,175 @@ class PPSTransform:
 			# "VStress": PPSTransform.extract_vstress(ame_ipa, es_ipa),
 		}
 
+	@staticmethod
+	def extract_feature_details(
+		ame_ipa: str,
+		es_ipa: str,
+		features: dict[str, Any] | None = None,
+	) -> dict[str, str]:
+		"""Return grouped text traces that show how PPS feature values were derived."""
+		ame_clean, es_clean = PPSTransform.normalize_pair(ame_ipa, es_ipa)
+		bundle = features if features is not None else PPSTransform.extract_feature_bundle(ame_ipa, es_ipa)
+
+		def sequence(values: list[str]) -> str:
+			return "[" + ", ".join(values) + "]"
+
+		def event_pairs(events: list[dict[str, Any]]) -> str:
+			if not events:
+				return "none"
+			return ", ".join(
+				f"{event['left']}->{event['right']} ({event['left_index']}->{event['right_index']})"
+				for event in events
+			)
+
+		def role_events(events: list[dict[str, Any]], roles: list[str], role: str) -> list[dict[str, Any]]:
+			return [
+				event for event in events
+				if event["left_index"] < len(roles) and roles[event["left_index"]] == role
+			]
+
+		ame_consonants = PPSTransform._extract_consonants(ame_clean)
+		es_consonants = PPSTransform._extract_consonants(es_clean)
+		ame_consonant_set = set(ame_consonants)
+		es_consonant_set = set(es_consonants)
+		unique_to_ame = sorted(ame_consonant_set - es_consonant_set)
+		unique_to_es = sorted(es_consonant_set - ame_consonant_set)
+		consonant_events = PPSTransform._consonant_substitution_events(ame_consonants, es_consonants)
+		csubsame_events = [
+			event for event in consonant_events
+			if frozenset((event["left"], event["right"])) in PPSTransform.CSUBSAME_PAIRS
+		]
+		csubdiff_events = [
+			event for event in consonant_events
+			if frozenset((event["left"], event["right"])) not in PPSTransform.CSUBSAME_PAIRS
+		]
+		ame_roles = PPSTransform._consonant_roles(ame_clean)
+		onset_events = role_events(consonant_events, ame_roles, "onset")
+		coda_events = role_events(consonant_events, ame_roles, "coda")
+
+		ame_vowels = PPSTransform._extract_vowel_units(ame_clean)
+		es_vowels = PPSTransform._extract_vowel_units(es_clean)
+		vowel_events = PPSTransform._vowel_substitution_events(ame_vowels, es_vowels)
+		vsubsame_events = [
+			event for event in vowel_events
+			if frozenset((event["left"], event["right"])) in PPSTransform.VSUBSAME_PAIRS
+		]
+		vsubdiff_events = [
+			event for event in vowel_events
+			if frozenset((event["left"], event["right"])) not in PPSTransform.VSUBSAME_PAIRS
+		]
+		vowel_indels = PPSTransform._vowel_indel_events(ame_vowels, es_vowels)
+		vowel_indel_text = "none" if not vowel_indels else ", ".join(
+			f"{event['op']} {event['value']} ({event['index']})" for event in vowel_indels
+		)
+
+		ame_stress_index = PPSTransform._stress_nucleus_index(ame_clean)
+		es_stress_index = PPSTransform._stress_nucleus_index(es_clean)
+		ame_syllables = PPSTransform._syllable_count(ame_clean)
+		es_syllables = PPSTransform._syllable_count(es_clean)
+		ame_comp = PPSTransform._comparison_form(ame_clean)
+		es_comp = PPSTransform._comparison_form(es_clean)
+		ame_chars = PPSTransform._comparison_chars(ame_comp)
+		es_chars = PPSTransform._comparison_chars(es_comp)
+		prefix = PPSTransform._common_prefix_len(ame_chars, es_chars)
+		suffix = PPSTransform._common_suffix_len(ame_chars, es_chars)
+
+		return {
+			"normalized_forms": (
+				f"AME normalized={ame_clean}; ES normalized={es_clean}."
+			),
+			"consonant_trace": (
+				f"AME consonants={sequence(ame_consonants)}; ES consonants={sequence(es_consonants)}; "
+				f"AME consonant set={sequence(sorted(ame_consonant_set))}; "
+				f"ES consonant set={sequence(sorted(es_consonant_set))}; "
+				f"unique to AME={sequence(unique_to_ame)}; unique to ES={sequence(unique_to_es)}; "
+				f"substitution events={event_pairs(consonant_events)}; "
+				f"CSubSame events={event_pairs(csubsame_events)}; "
+				f"CSubDiff events={event_pairs(csubdiff_events)}; "
+				f"AME consonant roles={sequence(ame_roles)}; "
+				f"COns events={event_pairs(onset_events)}; CCoda events={event_pairs(coda_events)}; "
+				f"CAD={bundle.get('CAD')}; CSubSame={bundle.get('CSubSame')}; "
+				f"CSubDiff={bundle.get('CSubDiff')}; COns={bundle.get('COns')}; CCoda={bundle.get('CCoda')}."
+			),
+			"vowel_trace": (
+				f"AME vowel units={sequence(ame_vowels)}; ES vowel units={sequence(es_vowels)}; "
+				f"vowel insert/delete operations={vowel_indel_text}; "
+				f"substitution events={event_pairs(vowel_events)}; "
+				f"VSubSame events={event_pairs(vsubsame_events)}; "
+				f"VSubDiff events={event_pairs(vsubdiff_events)}; "
+				f"VAD={bundle.get('VAD')}; VSubSame={bundle.get('VSubSame')}; "
+				f"VSubDiff={bundle.get('VSubDiff')}."
+			),
+			"location_trace": (
+				f"Comparison chars AME={sequence(ame_chars)}; ES={sequence(es_chars)}; "
+				f"shared prefix length={prefix}; shared suffix length={suffix}; "
+				f"LocC={bundle.get('LocC')}; LocC_onset={bundle.get('LocC_onset')}."
+			),
+			"stress_syllable_trace": (
+				f"Stress nucleus index AME={ame_stress_index}, ES={es_stress_index}; "
+				f"syllable count AME={ame_syllables}, ES={es_syllables}; "
+				f"StrC={bundle.get('StrC')}; SyllC={bundle.get('SyllC')}."
+			),
+		}
+
+	@staticmethod
+	def _vowel_indel_events(ame_vowels: list[str], es_vowels: list[str]) -> list[dict[str, Any]]:
+		"""Return vowel insertion/deletion operations using the same VAD backtrace."""
+		m = len(ame_vowels)
+		n = len(es_vowels)
+
+		dp = [[0] * (n + 1) for _ in range(m + 1)]
+		for i in range(m + 1):
+			dp[i][0] = i
+		for j in range(n + 1):
+			dp[0][j] = j
+
+		for i in range(1, m + 1):
+			for j in range(1, n + 1):
+				sub_cost = 0 if ame_vowels[i - 1] == es_vowels[j - 1] else 1
+				dp[i][j] = min(
+					dp[i - 1][j] + 1,
+					dp[i][j - 1] + 1,
+					dp[i - 1][j - 1] + sub_cost,
+				)
+
+		events_reversed: list[dict[str, Any]] = []
+		i, j = m, n
+		while i > 0 or j > 0:
+			has_diag = i > 0 and j > 0
+			has_del = i > 0
+			has_ins = j > 0
+
+			sub_cost = None
+			can_diag = False
+			if has_diag:
+				sub_cost = 0 if ame_vowels[i - 1] == es_vowels[j - 1] else 1
+				can_diag = dp[i][j] == dp[i - 1][j - 1] + sub_cost
+
+			can_del = has_del and dp[i][j] == dp[i - 1][j] + 1
+			can_ins = has_ins and dp[i][j] == dp[i][j - 1] + 1
+
+			if can_diag:
+				i -= 1
+				j -= 1
+				continue
+
+			if can_del:
+				events_reversed.append({"op": "delete", "value": ame_vowels[i - 1], "index": i - 1})
+				i -= 1
+				continue
+
+			if can_ins:
+				events_reversed.append({"op": "insert", "value": es_vowels[j - 1], "index": j - 1})
+				j -= 1
+				continue
+
+			if i > 0:
+				events_reversed.append({"op": "delete", "value": ame_vowels[i - 1], "index": i - 1})
+				i -= 1
+			elif j > 0:
+				events_reversed.append({"op": "insert", "value": es_vowels[j - 1], "index": j - 1})
+				j -= 1
+
+		events_reversed.reverse()
+		return events_reversed
