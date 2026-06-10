@@ -24,7 +24,6 @@ class PPS:
 		"VAD": -0.3224,
 		"VSubDiff": -0.2430,
 		"VSubSame": 0.2977,
-		"VStress": -0.5133,
 	}
 
 	REQUIRED_FEATURES = tuple(COEFFICIENTS.keys())
