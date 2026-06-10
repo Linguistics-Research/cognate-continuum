@@ -1,6 +1,6 @@
 # import pytest
-from modules import PHORCalc, PHORTransform, DiscStar
-from modules import WeberOrden as WO
+from cognate_continuum import PHORCalc, PHORTransform, DiscStar
+from cognate_continuum import WeberOrden as WO
 
 """
 test all primary functionality

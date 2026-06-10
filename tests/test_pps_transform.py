@@ -1,4 +1,4 @@
-from modules import PPSTransform
+from cognate_continuum import PPSTransform
 
 
 def test_pps_canonicalize_keeps_stress_marks():
