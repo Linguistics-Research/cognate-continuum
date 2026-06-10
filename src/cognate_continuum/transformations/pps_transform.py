@@ -289,7 +289,7 @@ class PPSTransform:
 	@staticmethod
 	def extract_vsubdiff(ame_ipa: str | None, es_ipa: str | None) -> int:
 		"""
-		Count vowel substitutions with multiple featural changes (VSubDiff).
+		Count vowel substitutions with multiple featural changes (VSubDiff / v_sub_diff)
 
 		Substitutions are extracted from deterministic alignment of vowel units.
 		Insertions/deletions are handled by VAD and are not counted here.
@@ -301,40 +301,40 @@ class PPSTransform:
 		pairs = PPSTransform._vowel_substitution_pairs(ame_vowels, es_vowels)
 		return sum(1 for left, right in pairs if left != right and frozenset((left, right)) not in PPSTransform.VSUBSAME_PAIRS)
 
-	@staticmethod
-	def extract_vstress(ame_ipa: str | None, es_ipa: str | None) -> int:
-		"""
-		Count vowel substitutions that occur in a stressed syllable (VStress).
+	# @staticmethod
+	# def extract_vstress(ame_ipa: str | None, es_ipa: str | None) -> int:
+	# 	"""
+	# 	Count vowel substitutions that occur in a stressed syllable (VStress).
 
-		A substitution contributes when its vowel index aligns with the primary
-		stress nucleus index in either the English or Spanish form.
-		"""
-		ame_clean, es_clean = PPSTransform.normalize_pair(ame_ipa, es_ipa)
-		ame_vowels = PPSTransform._extract_vowel_units(ame_clean)
-		es_vowels = PPSTransform._extract_vowel_units(es_clean)
+	# 	A substitution contributes when its vowel index aligns with the primary
+	# 	stress nucleus index in either the English or Spanish form.
+	# 	"""
+	# 	ame_clean, es_clean = PPSTransform.normalize_pair(ame_ipa, es_ipa)
+	# 	ame_vowels = PPSTransform._extract_vowel_units(ame_clean)
+	# 	es_vowels = PPSTransform._extract_vowel_units(es_clean)
 
-		events = PPSTransform._vowel_substitution_events(ame_vowels, es_vowels)
-		ame_stress_index = PPSTransform._stress_nucleus_index(ame_clean)
-		es_stress_index = PPSTransform._stress_nucleus_index(es_clean)
+	# 	events = PPSTransform._vowel_substitution_events(ame_vowels, es_vowels)
+	# 	ame_stress_index = PPSTransform._stress_nucleus_index(ame_clean)
+	# 	es_stress_index = PPSTransform._stress_nucleus_index(es_clean)
 
-		if ame_stress_index is None and es_stress_index is None:
-			return 0
+	# 	if ame_stress_index is None and es_stress_index is None:
+	# 		return 0
 
-		count = 0
-		for event in events:
-			is_stressed_on_ame = ame_stress_index is not None and event["left_index"] == ame_stress_index
-			is_stressed_on_es = es_stress_index is not None and event["right_index"] == es_stress_index
-			if not (is_stressed_on_ame or is_stressed_on_es):
-				continue
+	# 	count = 0
+	# 	for event in events:
+	# 		is_stressed_on_ame = ame_stress_index is not None and event["left_index"] == ame_stress_index
+	# 		is_stressed_on_es = es_stress_index is not None and event["right_index"] == es_stress_index
+	# 		if not (is_stressed_on_ame or is_stressed_on_es):
+	# 			continue
 
-			# Treat glide+vowel units (e.g., ju) and plain vowels (u) as the same
-			# stressed nucleus so glide-only differences don't count as VStress.
-			left_nucleus = PPSTransform._vowel_nucleus(event["left"])
-			right_nucleus = PPSTransform._vowel_nucleus(event["right"])
-			if left_nucleus != right_nucleus:
-				count += 1
+	# 		# Treat glide+vowel units (e.g., ju) and plain vowels (u) as the same
+	# 		# stressed nucleus so glide-only differences don't count as VStress.
+	# 		left_nucleus = PPSTransform._vowel_nucleus(event["left"])
+	# 		right_nucleus = PPSTransform._vowel_nucleus(event["right"])
+	# 		if left_nucleus != right_nucleus:
+	# 			count += 1
 
-		return count
+	# 	return count
 
 	@staticmethod
 	def extract_location_of_change(ame_ipa: str | None, es_ipa: str | None) -> str:
@@ -477,12 +477,12 @@ class PPSTransform:
 
 		return units
 
-	@staticmethod
-	def _vowel_nucleus(vowel_unit: str) -> str:
-		"""Return the nucleus portion of a vowel unit for stressed-vowel comparison."""
-		if vowel_unit.startswith(("j", "w")) and len(vowel_unit) > 1:
-			return vowel_unit[1:]
-		return vowel_unit
+	# @staticmethod
+	# def _vowel_nucleus(vowel_unit: str) -> str:
+	# 	"""Return the nucleus portion of a vowel unit for stressed-vowel comparison."""
+	# 	if vowel_unit.startswith(("j", "w")) and len(vowel_unit) > 1:
+	# 		return vowel_unit[1:]
+	# 	return vowel_unit
 
 	@staticmethod
 	def _vowel_substitution_pairs(ame_vowels: list[str], es_vowels: list[str]) -> list[tuple[str, str]]:
@@ -810,6 +810,6 @@ class PPSTransform:
 			"VAD": PPSTransform.extract_vad(ame_ipa, es_ipa),
 			"VSubSame": PPSTransform.extract_vsubsame(ame_ipa, es_ipa),
 			"VSubDiff": PPSTransform.extract_vsubdiff(ame_ipa, es_ipa),
-			"VStress": PPSTransform.extract_vstress(ame_ipa, es_ipa),
+			# "VStress": PPSTransform.extract_vstress(ame_ipa, es_ipa),
 		}
 

@@ -1,6 +1,6 @@
 import pytest
 
-from modules import PPS, PPSTransform
+from cognate_continuum import PPS, PPSTransform
 
 
 def base_features():

@@ -43,7 +43,7 @@ class PPS:
 		Validate and normalize PPS feature inputs.
 
 		Required keys:
-		LocC_onset, CAD, CSubDiff, CCoda, VAD, VSubDiff, VSubSame, VStress
+		LocC_onset, CAD, CSubDiff, CCoda, VAD, VSubDiff, VSubSame
 		"""
 		if not isinstance(features, Mapping):
 			raise ValueError("features must be a mapping/dict")
@@ -73,7 +73,7 @@ class PPS:
 			"VAD",
 			"VSubDiff",
 			"VSubSame",
-			"VStress",
+			# "VStress",
 		):
 			if normalized[key] < 0:
 				raise ValueError(f"Feature '{key}' cannot be negative")

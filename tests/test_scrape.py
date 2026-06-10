@@ -1,5 +1,5 @@
-from modules import ScrapeOEDLearners, ScrapeFreeDictionary, ScrapeWiktionary
-import modules.scrape.wiktionary as wiktionary_module
+from cognate_continuum import ScrapeOEDLearners, ScrapeFreeDictionary, ScrapeWiktionary
+import cognate_continuum.scrape.wiktionary as wiktionary_module
 
 # oed learners web scrape
 # ipa fetch test

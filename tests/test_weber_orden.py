@@ -1,6 +1,6 @@
 import pytest
 from math import isclose
-from modules import WeberOrden as WO
+from cognate_continuum import WeberOrden as WO
 
 def test_ordered_pairs_basic():
     # sliding-window bigrams
