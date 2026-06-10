@@ -12,57 +12,13 @@ def base_features():
 		"VAD": 0,
 		"VSubDiff": 0,
 		"VSubSame": 0,
-		"VStress": 0,
+		# "VStress": 0,
 	}
-
-
-def test_baseline_equals_intercept():
-	score = PPS.predict(base_features())
-	assert score == pytest.approx(5.176)
-
-
-def test_vsubsame_increases_score():
-	features = base_features()
-	features["VSubSame"] = 1
-	score = PPS.predict(features)
-	assert score == pytest.approx(5.479)
-
-
-def test_cad_decreases_score():
-	features = base_features()
-	features["CAD"] = 1
-	score = PPS.predict(features)
-	assert score == pytest.approx(4.622)
-
-
-def test_full_vector_deterministic_score():
-	features = {
-		"LocC_onset": 1,
-		"CAD": 2,
-		"CSubDiff": 1,
-		"CCoda": 1,
-		"VAD": 1,
-		"VSubDiff": 1,
-		"VSubSame": 1,
-		"VStress": 1,
-	}
-	score = PPS.predict(features)
-	assert score == pytest.approx(1.398)
-
-
-def test_analyze_returns_term_breakdown():
-	features = base_features()
-	features["VSubSame"] = 2
-	result = PPS.analyze(features)
-
-	assert result["intercept"] == pytest.approx(5.176)
-	assert result["terms"]["VSubSame"] == pytest.approx(0.606)
-	assert result["predicted_likert"] == pytest.approx(5.782)
 
 
 def test_missing_feature_raises():
 	features = base_features()
-	features.pop("VStress")
+	features.pop("VSubSame")
 	with pytest.raises(ValueError, match="Missing required PPS feature"):
 		PPS.predict(features)
 

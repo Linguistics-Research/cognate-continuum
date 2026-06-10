@@ -47,15 +47,18 @@ class PPS:
 		if not isinstance(features, Mapping):
 			raise ValueError("features must be a mapping/dict")
 
+		# check if any feats are missing
 		missing = [k for k in PPS.REQUIRED_FEATURES if k not in features]
 		if missing:
 			raise ValueError(f"Missing required PPS feature(s): {', '.join(missing)}")
 
+		# check for extra feats
 		if not allow_extra:
 			extra = [k for k in features.keys() if k not in PPS.REQUIRED_FEATURES]
 			if extra:
 				raise ValueError(f"Unknown PPS feature(s): {', '.join(extra)}")
 
+		# ensure numeric feats
 		normalized: dict[str, float] = {}
 		for key in PPS.REQUIRED_FEATURES:
 			normalized[key] = PPS._coerce_numeric(key, features[key])
