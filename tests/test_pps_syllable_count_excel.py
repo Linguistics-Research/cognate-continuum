@@ -1,3 +1,7 @@
+"""
+Test on pps syllable counting.
+Can be uncommented out with a different Excel file, if a realiable one is found.
+"""
 from pathlib import Path
 
 import pytest

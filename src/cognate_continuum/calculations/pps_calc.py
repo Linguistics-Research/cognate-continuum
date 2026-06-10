@@ -14,17 +14,17 @@ from typing import Any, Mapping
 class PPS:
 	"""Deterministic PPS formula engine with strict input validation."""
 
-	INTERCEPT = 5.176
+	INTERCEPT = 5.4484
 
 	COEFFICIENTS = {
-		"LocC_onset": -0.581,
-		"CAD": -0.554,
-		"CSubDiff": -0.754,
-		"CCoda": -0.144,
-		"VAD": -0.754,
-		"VSubDiff": -0.232,
-		"VSubSame": 0.303,
-		"VStress": -0.508,
+		"LocC_onset": -0.4671,
+		"CAD": -0.5505,
+		"CSubDiff": -0.7637,
+		"CCoda": -0.1456,
+		"VAD": -0.3224,
+		"VSubDiff": -0.2430,
+		"VSubSame": 0.2977,
+		"VStress": -0.5133,
 	}
 
 	REQUIRED_FEATURES = tuple(COEFFICIENTS.keys())
