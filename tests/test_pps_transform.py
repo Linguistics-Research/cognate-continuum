@@ -1,5 +1,5 @@
 from cognate_continuum import PPSTransform
-from cognate_continuum.transformations.pps_transform import AlignedSegment
+from cognate_continuum.transformations.pps_transform import AlignedSegment, FeatureChange
 
 
 FEATURE_KEYS = (
@@ -32,7 +32,6 @@ TRACE_KEYS = (
     "alignment_trace",
     "consonant_trace",
     "vowel_trace",
-    "location_trace",
 )
 
 
@@ -165,6 +164,34 @@ def test_pps_extract_features_counts_csubsame_and_csubdiff_coda_roles():
     assert result["CCoda"] == 2
 
 
+def test_pps_extract_features_records_feature_change_buckets():
+    consonant_deletion = PPSTransform.extract_features("/kɹi/", "/ki/")
+    consonant_same = PPSTransform.extract_features("/aɹ/", "/ar/")
+    consonant_diff = PPSTransform.extract_features("/ad/", "/at/")
+    vowel_deletion = PPSTransform.extract_features("/at/", "/t/")
+    vowel_same = PPSTransform.extract_features("/ɪ/", "/i/")
+    vowel_diff = PPSTransform.extract_features("/i/", "/a/")
+
+    assert consonant_deletion["consonant_changes"] == [
+        FeatureChange("ɹ", None, "onset", None, "CAD"),
+    ]
+    assert consonant_same["consonant_changes"] == [
+        FeatureChange("ɹ", "r", "coda", "coda", "CSubSame"),
+    ]
+    assert consonant_diff["consonant_changes"] == [
+        FeatureChange("d", "t", "coda", "coda", "CSubDiff"),
+    ]
+    assert vowel_deletion["vowel_changes"] == [
+        FeatureChange("a", None, "nucleus", None, "VAD"),
+    ]
+    assert vowel_same["vowel_changes"] == [
+        FeatureChange("ɪ", "i", "nucleus", "nucleus", "VSubSame"),
+    ]
+    assert vowel_diff["vowel_changes"] == [
+        FeatureChange("i", "a", "nucleus", "nucleus", "VSubDiff"),
+    ]
+
+
 def test_pps_extract_feature_bundle_returns_calculator_fields():
     bundle = PPSTransform.extract_feature_bundle("/ɑˈkjuː.mju.leɪt/", "/a.ku'mul/")
 
@@ -186,7 +213,6 @@ def test_pps_extract_feature_details_returns_compact_trace_fields():
     assert "AME normalized=ɪˈmæd͡ʒ.ɪn" in traces["normalized_forms"]
     assert "d͡ʒ/coda" in traces["normalized_forms"]
     assert "d͡ʒ->x" in traces["alignment_trace"]
-    assert "d͡ʒ->x" in traces["consonant_trace"]
-    assert "coda->coda" in traces["consonant_trace"]
-    assert "ɪ->i" in traces["vowel_trace"]
-    assert "LocC_onset=1" in traces["location_trace"]
+    assert "d͡ʒ->x (coda->coda; CSubDiff)" in traces["consonant_trace"]
+    assert "ɪ->i (nucleus->nucleus; VSubSame)" in traces["vowel_trace"]
+    assert "location_trace" not in traces

@@ -37,6 +37,8 @@ class FeatureCounts:
     csubdiff_pairs: list[tuple[str, str]] = field(default_factory=list)
     cad_pairs: list[tuple[Optional[str], Optional[str]]] = field(default_factory=list)
     vad_pairs: list[tuple[Optional[str], Optional[str]]] = field(default_factory=list)
+    consonant_changes: list["FeatureChange"] = field(default_factory=list)
+    vowel_changes: list["FeatureChange"] = field(default_factory=list)
 
 @dataclass
 class AlignedSegment:
@@ -46,6 +48,14 @@ class AlignedSegment:
     right_role: Optional[str]
     left_index: Optional[int]
     right_index: Optional[int]
+
+@dataclass
+class FeatureChange:
+    left_token: Optional[str]
+    right_token: Optional[str]
+    left_role: Optional[str]
+    right_role: Optional[str]
+    feature: str
 
 class PPSTransform:
     """PPS-specific preprocessing helpers."""
@@ -410,6 +420,15 @@ class PPSTransform:
             elif role == "coda":
                 feats.ccoda += 1
 
+        def feature_change(cell: AlignedSegment, feature: str) -> FeatureChange:
+            return FeatureChange(
+                left_token=cell.left_token,
+                right_token=cell.right_token,
+                left_role=cell.left_role,
+                right_role=cell.right_role,
+                feature=feature,
+            )
+
         for cell in alignment:
             left = cell.left_token
             right = cell.right_token
@@ -423,9 +442,11 @@ class PPSTransform:
                 if PPSTransform.is_vowel(left):
                     feats.vad += 1
                     feats.vad_pairs.append((left, None))
+                    feats.vowel_changes.append(feature_change(cell, "VAD"))
                 elif PPSTransform.is_consonant(left):
                     feats.cad += 1
                     feats.cad_pairs.append((left, None))
+                    feats.consonant_changes.append(feature_change(cell, "CAD"))
                     count_consonant_role(cell.left_role)
                 continue
 
@@ -434,9 +455,11 @@ class PPSTransform:
                 if PPSTransform.is_vowel(right):
                     feats.vad += 1
                     feats.vad_pairs.append((None, right))
+                    feats.vowel_changes.append(feature_change(cell, "VAD"))
                 elif PPSTransform.is_consonant(right):
                     feats.cad += 1
                     feats.cad_pairs.append((None, right))
+                    feats.consonant_changes.append(feature_change(cell, "CAD"))
                     count_consonant_role(cell.right_role)
                 continue
 
@@ -445,20 +468,25 @@ class PPSTransform:
                 if PPSTransform.is_vowel(left) and PPSTransform.is_vowel(right):
                     if PPSTransform.vowels_are_similar(left, right):
                         feats.vsubsame += 1
+                        feats.vowel_changes.append(feature_change(cell, "VSubSame"))
                     else:
                         feats.vsubdiff += 1
+                        feats.vowel_changes.append(feature_change(cell, "VSubDiff"))
                 elif PPSTransform.is_consonant(left) and PPSTransform.is_consonant(right):
                     if PPSTransform.consonants_are_similar(left, right):
                         feats.csubsame += 1
                         feats.csubsame_pairs.append((left, right))
+                        feats.consonant_changes.append(feature_change(cell, "CSubSame"))
                     else:
                         feats.csubdiff += 1
                         feats.csubdiff_pairs.append((left, right))
+                        feats.consonant_changes.append(feature_change(cell, "CSubDiff"))
                     count_consonant_role(cell.left_role)
                 else:
                     # Cross-class change: vowel <-> consonant
                     # add to VAD score
                     feats.vad += 1
+                    feats.vowel_changes.append(feature_change(cell, "VAD"))
                 continue
 
         return {
@@ -476,6 +504,8 @@ class PPSTransform:
             "LOoC": labels["LOoC"],
             "debug": feats,
             "alignment": alignment,
+            "consonant_changes": feats.consonant_changes,
+            "vowel_changes": feats.vowel_changes,
         }
 
     @staticmethod
@@ -520,7 +550,6 @@ class PPSTransform:
         if not extracted:
             return {}
 
-        bundle = features if features is not None else PPSTransform.extract_feature_bundle(ame_ipa, es_ipa)
         alignment: list[AlignedSegment] = extracted["alignment"]
 
         def sequence(values: list[str]) -> str:
@@ -533,41 +562,39 @@ class PPSTransform:
             ])
 
         def cell_text(cell: AlignedSegment) -> str:
-            left = cell.left_token if cell.left_token is not None else "None"
-            right = cell.right_token if cell.right_token is not None else "None"
-            left_role = cell.left_role if cell.left_role is not None else "-"
-            right_role = cell.right_role if cell.right_role is not None else "-"
-            left_index = cell.left_index if cell.left_index is not None else "-"
-            right_index = cell.right_index if cell.right_index is not None else "-"
-            return f"{left}->{right} ({left_role}->{right_role}; {left_index}->{right_index})"
+            left = cell.left_token if cell.left_token is not None else "_"
+            right = cell.right_token if cell.right_token is not None else "_"
+            left_role = cell.left_role if cell.left_role is not None else "_"
+            right_role = cell.right_role if cell.right_role is not None else "_"
+            # Indexes are useful for debugging duplicate-token alignment, but
+            # too noisy for the standard trace.
+            # left_index = cell.left_index if cell.left_index is not None else "_"
+            # right_index = cell.right_index if cell.right_index is not None else "_"
+            return f"{left}->{right} ({left_role}->{right_role})"
 
-        def is_changed(cell: AlignedSegment) -> bool:
-            return cell.left_token != cell.right_token
-
-        def is_consonant_change(cell: AlignedSegment) -> bool:
-            return (
-                PPSTransform.is_consonant(cell.left_token)
-                or PPSTransform.is_consonant(cell.right_token)
-            ) and is_changed(cell)
-
-        def is_vowel_change(cell: AlignedSegment) -> bool:
-            return (
-                PPSTransform.is_vowel(cell.left_token)
-                or PPSTransform.is_vowel(cell.right_token)
-            ) and is_changed(cell)
+        def feature_change_text(change: FeatureChange) -> str:
+            left = change.left_token if change.left_token is not None else "_"
+            right = change.right_token if change.right_token is not None else "_"
+            left_role = change.left_role if change.left_role is not None else "_"
+            right_role = change.right_role if change.right_role is not None else "_"
+            return f"{left}->{right} ({left_role}->{right_role}; {change.feature})"
 
         def joined_cells(cells: list[AlignedSegment]) -> str:
             if not cells:
                 return "none"
             return "; ".join(cell_text(cell) for cell in cells)
 
+        def joined_feature_changes(changes: list[FeatureChange]) -> str:
+            if not changes:
+                return "none"
+            return "; ".join(feature_change_text(change) for change in changes)
+
         ame_tokens = PPSTransform.tokenize_ipa(ame_clean)
         es_tokens = PPSTransform.tokenize_ipa(es_clean)
         ame_roles = PPSTransform.tag_roles(ame_tokens)
         es_roles = PPSTransform.tag_roles(es_tokens)
-        changed_cells = [cell for cell in alignment if is_changed(cell)]
-        consonant_cells = [cell for cell in alignment if is_consonant_change(cell)]
-        vowel_cells = [cell for cell in alignment if is_vowel_change(cell)]
+        consonant_changes: list[FeatureChange] = extracted["consonant_changes"]
+        vowel_changes: list[FeatureChange] = extracted["vowel_changes"]
 
         return {
             "normalized_forms": (
@@ -580,14 +607,9 @@ class PPSTransform:
                 f"Aligned cells={joined_cells(alignment)}"
             ),
             "consonant_trace": (
-                f"Changed consonant cells={joined_cells(consonant_cells)}"
+                f"Changed consonant cells={joined_feature_changes(consonant_changes)}"
             ),
             "vowel_trace": (
-                f"Changed vowel cells={joined_cells(vowel_cells)}"
-            ),
-            "location_trace": (
-                f"Changed alignment cells={joined_cells(changed_cells)}; "
-                f"LOoC={extracted.get('LOoC')}; LocC={bundle.get('LocC')}; "
-                f"LocC_onset={bundle.get('LocC_onset')}."
+                f"Changed vowel cells={joined_feature_changes(vowel_changes)}"
             )
         }
