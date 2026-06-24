@@ -27,6 +27,14 @@ FORMULA_FEATURE_KEYS = (
     "VSubSame",
 )
 
+TRACE_KEYS = (
+    "normalized_forms",
+    "alignment_trace",
+    "consonant_trace",
+    "vowel_trace",
+    "location_trace",
+)
+
 
 def feature_subset(result: dict) -> dict:
     return {key: result[key] for key in FEATURE_KEYS}
@@ -168,3 +176,17 @@ def test_pps_extract_feature_bundle_returns_calculator_fields():
     assert bundle["VAD"] == 1
     assert bundle["VSubSame"] == 1
     assert bundle["VSubDiff"] == 2
+
+
+def test_pps_extract_feature_details_returns_compact_trace_fields():
+    bundle = PPSTransform.extract_feature_bundle("/ɪˈmæd͡ʒ.ɪn/", "/i'ma.xin/")
+    traces = PPSTransform.extract_feature_details("/ɪˈmæd͡ʒ.ɪn/", "/i'ma.xin/", bundle)
+
+    assert all(key in traces for key in TRACE_KEYS)
+    assert "AME normalized=ɪˈmæd͡ʒ.ɪn" in traces["normalized_forms"]
+    assert "d͡ʒ/coda" in traces["normalized_forms"]
+    assert "d͡ʒ->x" in traces["alignment_trace"]
+    assert "d͡ʒ->x" in traces["consonant_trace"]
+    assert "coda->coda" in traces["consonant_trace"]
+    assert "ɪ->i" in traces["vowel_trace"]
+    assert "LocC_onset=1" in traces["location_trace"]

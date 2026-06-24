@@ -507,3 +507,87 @@ class PPSTransform:
             "VSubSame": features["VSubSame"],
             "VSubDiff": features["VSubDiff"],
         }
+
+    @staticmethod
+    def extract_feature_details(
+        ame_ipa: str | None,
+        es_ipa: str | None,
+        features: dict | None = None,
+    ) -> dict[str, str]:
+        """Return compact worked traces for backend/frontend PPS details."""
+        ame_clean, es_clean = PPSTransform._normalize_pair(ame_ipa, es_ipa)
+        extracted = PPSTransform.extract_features(ame_ipa, es_ipa)
+        if not extracted:
+            return {}
+
+        bundle = features if features is not None else PPSTransform.extract_feature_bundle(ame_ipa, es_ipa)
+        alignment: list[AlignedSegment] = extracted["alignment"]
+
+        def sequence(values: list[str]) -> str:
+            return "[" + ", ".join(values) + "]"
+
+        def tagged_sequence(tokens: list[str], roles: list[str]) -> str:
+            return sequence([
+                f"{token}/{role}"
+                for token, role in zip(tokens, roles)
+            ])
+
+        def cell_text(cell: AlignedSegment) -> str:
+            left = cell.left_token if cell.left_token is not None else "None"
+            right = cell.right_token if cell.right_token is not None else "None"
+            left_role = cell.left_role if cell.left_role is not None else "-"
+            right_role = cell.right_role if cell.right_role is not None else "-"
+            left_index = cell.left_index if cell.left_index is not None else "-"
+            right_index = cell.right_index if cell.right_index is not None else "-"
+            return f"{left}->{right} ({left_role}->{right_role}; {left_index}->{right_index})"
+
+        def is_changed(cell: AlignedSegment) -> bool:
+            return cell.left_token != cell.right_token
+
+        def is_consonant_change(cell: AlignedSegment) -> bool:
+            return (
+                PPSTransform.is_consonant(cell.left_token)
+                or PPSTransform.is_consonant(cell.right_token)
+            ) and is_changed(cell)
+
+        def is_vowel_change(cell: AlignedSegment) -> bool:
+            return (
+                PPSTransform.is_vowel(cell.left_token)
+                or PPSTransform.is_vowel(cell.right_token)
+            ) and is_changed(cell)
+
+        def joined_cells(cells: list[AlignedSegment]) -> str:
+            if not cells:
+                return "none"
+            return "; ".join(cell_text(cell) for cell in cells)
+
+        ame_tokens = PPSTransform.tokenize_ipa(ame_clean)
+        es_tokens = PPSTransform.tokenize_ipa(es_clean)
+        ame_roles = PPSTransform.tag_roles(ame_tokens)
+        es_roles = PPSTransform.tag_roles(es_tokens)
+        changed_cells = [cell for cell in alignment if is_changed(cell)]
+        consonant_cells = [cell for cell in alignment if is_consonant_change(cell)]
+        vowel_cells = [cell for cell in alignment if is_vowel_change(cell)]
+
+        return {
+            "normalized_forms": (
+                f"AME normalized={ame_clean}; ES normalized={es_clean}; "
+                f"AME tokens={sequence(ame_tokens)}; ES tokens={sequence(es_tokens)}; "
+                f"AME tagged={tagged_sequence(ame_tokens, ame_roles)}; "
+                f"ES tagged={tagged_sequence(es_tokens, es_roles)}."
+            ),
+            "alignment_trace": (
+                f"Aligned cells={joined_cells(alignment)}"
+            ),
+            "consonant_trace": (
+                f"Changed consonant cells={joined_cells(consonant_cells)}"
+            ),
+            "vowel_trace": (
+                f"Changed vowel cells={joined_cells(vowel_cells)}"
+            ),
+            "location_trace": (
+                f"Changed alignment cells={joined_cells(changed_cells)}; "
+                f"LOoC={extracted.get('LOoC')}; LocC={bundle.get('LocC')}; "
+                f"LocC_onset={bundle.get('LocC_onset')}."
+            )
+        }
