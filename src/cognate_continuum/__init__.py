@@ -1,7 +1,7 @@
 from .calculations import PHORCalc, PPS, RussianPhonetic, WeberOrden, MiscCalc, matrix_builder
 from .scrape import ScrapeFreeDictionary, ScrapeOEDLearners, ScrapeWiktionary
 from .transformations import DiscStar, HandleIPA, PHORTransform, RussianTransform, PPSTransform
-from .constants import types
+from .constants import types, sets
 
 __all__ = [
 	"DiscStar",
@@ -17,6 +17,7 @@ __all__ = [
 	"ScrapeWiktionary",
 	"WeberOrden",
     "types",
+    "sets",
     "MiscCalc",
     "matrix_builder",
 	"PPSTransform"

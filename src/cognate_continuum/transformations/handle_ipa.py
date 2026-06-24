@@ -3,6 +3,8 @@ backend.modules.transformations.handle_ipa
 """
 import re
 from .misc_transform import RussianTransform
+from ..constants.sets import MULTI_CHAR_CONSONANTS, MULTI_CHAR_VOWELS, VOWELS
+import unicodedata
 
 class HandleIPA:
     def standardize_ipa(ipa_text):
@@ -95,3 +97,80 @@ class HandleIPA:
         cleaned = cleaned.replace("ᵻ", "ɪ")
 
         return cleaned.strip()
+    
+    @staticmethod
+    def tokenize_ipa(ipa_text: str | None) -> list[str]:
+        if not ipa_text:
+            return []
+
+        # Sort longer tokens first so "d͡ʒ" is matched before "dʒ"
+        multi_tokens = sorted(
+            list(MULTI_CHAR_VOWELS) + list(MULTI_CHAR_CONSONANTS),
+            key=len,
+            reverse=True,
+        )
+
+        boundary_chars = {"ˈ", "'", "ˌ", ".", " ", ",", "/", "[", "]", "(", ")", "ː", ":"}
+        skip_chars = {"ˑ", "̃"}
+
+        tokens: list[str] = []
+        i = 0
+
+        while i < len(ipa_text):
+            ch = ipa_text[i]
+
+            if ch in boundary_chars:
+                i += 1
+                continue
+
+            if ch in skip_chars or unicodedata.category(ch) in {"Cf", "Mn"}:
+                i += 1
+                continue
+
+            matched = None
+            for token in multi_tokens:
+                if ipa_text.startswith(token, i):
+                    matched = token
+                    break
+
+            if matched is not None:
+                tokens.append(matched)
+                i += len(matched)
+            else:
+                tokens.append(ch)
+                i += 1
+
+        return tokens
+    
+    @staticmethod
+    def is_vowel(segment: str | None) -> bool:
+        """
+        Return True if the segment is a vowel token.
+
+        Supports both single-character vowels and
+        multi-character vowel tokens (e.g. 'eɪ', 'aɪ', 'ju').
+        """
+        if not segment:
+            return False
+
+        return (
+            (segment in VOWELS or segment in MULTI_CHAR_VOWELS) 
+            and segment not in MULTI_CHAR_CONSONANTS
+        )
+
+
+    @staticmethod
+    def is_consonant(segment: str | None) -> bool:
+        """
+        Return True if the segment is a consonant token.
+
+        Supports both single-character consonants and
+        multi-character consonant tokens (e.g. 'd͡ʒ', 't͡ʃ').
+        """
+        if not segment:
+            return False
+
+        return (
+            segment in MULTI_CHAR_CONSONANTS
+            or not HandleIPA.is_vowel(segment)
+        )

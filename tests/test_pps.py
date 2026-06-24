@@ -45,18 +45,16 @@ def test_negative_counts_rejected():
 
 
 def test_predict_from_pair_smoke_example_from_verified_outputs():
-	# TODO: Replace with an official paper-backed raw-pair score example.
-	# score = PPS.predict_from_pair("/səˈspend/", "/suspenˈder/")
-	# bundle = PPSTransform.extract_feature_bundle("/səˈspend/", "/suspenˈder/")
-	# assert score == pytest.approx(PPS.predict(bundle, allow_extra=True))
-	assert True
+	score = PPS.predict_from_pair("/ɑˈkjuː.mju.leɪt/", "/a.ku'mul/")
+	bundle = PPSTransform.extract_feature_bundle("/ɑˈkjuː.mju.leɪt/", "/a.ku'mul/")
+
+	assert score == pytest.approx(PPS.predict(bundle, allow_extra=True))
 	
 def test_analyze_from_pair_returns_full_breakdown():
-	# TODO: Replace with an official paper-backed raw-pair analysis example.
-	# result = PPS.analyze_from_pair("/səˈspend/", "/suspenˈder/")
-	# assert result["ame_ipa"] == "/səˈspend/"
-	# assert result["es_ipa"] == "/suspenˈder/"
-	# assert result["predicted_likert"] == pytest.approx(3.636)
-	# assert result["terms"]["VSubDiff"] == pytest.approx(-0.232)
-	assert True
+	result = PPS.analyze_from_pair("/ɑˈkjuː.mju.leɪt/", "/a.ku'mul/")
 
+	assert result["ame_ipa"] == "/ɑˈkjuː.mju.leɪt/"
+	assert result["es_ipa"] == "/a.ku'mul/"
+	assert result["features"]["CAD"] == 1.0
+	assert result["features"]["VAD"] == 1.0
+	assert result["terms"]["VSubDiff"] == pytest.approx(-0.486)

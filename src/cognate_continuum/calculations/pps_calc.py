@@ -10,7 +10,6 @@ not attempt automatic feature extraction from raw IPA.
 
 from typing import Any, Mapping
 
-
 class PPS:
 	"""Deterministic PPS formula engine with strict input validation."""
 
