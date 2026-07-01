@@ -88,6 +88,34 @@ class PPSTransform:
         frozenset(("ʊ", "u")),
     }
 
+    ENGLISH_ONSET_CLUSTERS = {
+        ("b", "l"), ("b", "ɹ"), ("b", "r"),
+        ("d", "ɹ"), ("d", "r"), ("d", "w"),
+        ("f", "l"), ("f", "ɹ"), ("f", "r"),
+        ("g", "l"), ("g", "ɹ"), ("g", "r"), ("g", "w"),
+        ("k", "l"), ("k", "ɹ"), ("k", "r"), ("k", "w"),
+        ("p", "l"), ("p", "ɹ"), ("p", "r"),
+        ("s", "k"), ("s", "l"), ("s", "m"), ("s", "n"),
+        ("s", "p"), ("s", "t"), ("s", "w"),
+        ("ʃ", "ɹ"), ("ʃ", "r"),
+        ("t", "ɹ"), ("t", "r"), ("t", "w"),
+        ("θ", "ɹ"), ("θ", "r"),
+        ("v", "ɹ"), ("v", "r"),
+        ("s", "k", "ɹ"), ("s", "k", "r"), ("s", "k", "w"),
+        ("s", "p", "l"), ("s", "p", "ɹ"), ("s", "p", "r"),
+        ("s", "p", "w"), ("s", "t", "ɹ"), ("s", "t", "r"),
+    }
+
+    SPANISH_ONSET_CLUSTERS = {
+        ("b", "l"), ("b", "ɾ"), ("b", "r"),
+        ("d", "ɾ"), ("d", "r"),
+        ("f", "l"), ("f", "ɾ"), ("f", "r"),
+        ("g", "l"), ("g", "ɾ"), ("g", "r"),
+        ("k", "l"), ("k", "ɾ"), ("k", "r"),
+        ("p", "l"), ("p", "ɾ"), ("p", "r"),
+        ("t", "ɾ"), ("t", "r"),
+    }
+
     @staticmethod
     def _normalize_pair(ame_ipa: str | None, es_ipa: str | None) -> tuple[str, str]:
         """Canonicalize a cognate pair without losing stress markers."""
@@ -118,22 +146,77 @@ class PPSTransform:
         return frozenset((left, right)) in PPSTransform.CSUBSAME_PAIRS
 
     @staticmethod
-    def tag_roles(tokens: list[str]) -> list[str]:
+    def _onset_cluster_allowed(tokens: list[str], language: str | None = None) -> bool:
+        if not tokens:
+            return False
+        if len(tokens) == 1:
+            return PPSTransform.is_consonant(tokens[0])
+
+        normalized_language = (language or "").lower()
+        cluster = tuple(tokens)
+        if normalized_language in {"ame", "en", "eng", "english"}:
+            return cluster in PPSTransform.ENGLISH_ONSET_CLUSTERS
+        if normalized_language in {"es", "spa", "spanish"}:
+            return cluster in PPSTransform.SPANISH_ONSET_CLUSTERS
+        return (
+            cluster in PPSTransform.ENGLISH_ONSET_CLUSTERS
+            or cluster in PPSTransform.SPANISH_ONSET_CLUSTERS
+        )
+
+    @staticmethod
+    def _onset_start_for_cluster(
+        tokens: list[str],
+        cluster_indices: list[int],
+        language: str | None = None,
+    ) -> int:
+        for offset in range(len(cluster_indices)):
+            onset_tokens = [tokens[index] for index in cluster_indices[offset:]]
+            if PPSTransform._onset_cluster_allowed(onset_tokens, language):
+                return cluster_indices[offset]
+        return cluster_indices[-1]
+
+    @staticmethod
+    def tag_roles(tokens: list[str], language: str | None = None) -> list[str]:
         """
         Heuristic role tagger:
-          - consonants before first vowel -> onset
           - vowels -> nucleus
-          - consonants after first vowel -> coda
+          - consonants before the first nucleus -> onset
+          - intervocalic consonants split by a maximum-onset heuristic
+          - consonants after the final nucleus -> coda
         """
-        roles: list[str] = []
-        seen_vowel = False
+        nucleus_indices = [
+            index
+            for index, token in enumerate(tokens)
+            if PPSTransform.is_vowel(token)
+        ]
 
-        for token in tokens:
-            if PPSTransform.is_vowel(token):
-                roles.append("nucleus")
-                seen_vowel = True
-            else:
-                roles.append("coda" if seen_vowel else "onset")
+        if not nucleus_indices:
+            return ["onset" for _token in tokens]
+
+        roles = ["coda"] * len(tokens)
+        for index in nucleus_indices:
+            roles[index] = "nucleus"
+
+        for index in range(nucleus_indices[0]):
+            if PPSTransform.is_consonant(tokens[index]):
+                roles[index] = "onset"
+
+        for left_nucleus, right_nucleus in zip(nucleus_indices, nucleus_indices[1:]):
+            cluster_indices = [
+                index
+                for index in range(left_nucleus + 1, right_nucleus)
+                if PPSTransform.is_consonant(tokens[index])
+            ]
+            if not cluster_indices:
+                continue
+
+            onset_start = PPSTransform._onset_start_for_cluster(
+                tokens,
+                cluster_indices,
+                language,
+            )
+            for index in cluster_indices:
+                roles[index] = "onset" if index >= onset_start else "coda"
 
         return roles
 
@@ -160,13 +243,15 @@ class PPSTransform:
     def align_segments_with_roles(
         left_tokens: list[str],
         right_tokens: list[str],
+        left_language: str | None = "ame",
+        right_language: str | None = "es",
     ) -> list[AlignedSegment]:
         """
         Global alignment over tokens, then attach onset/nucleus/coda roles
         from the original token positions.
         """
-        left_roles = PPSTransform.tag_roles(left_tokens)
-        right_roles = PPSTransform.tag_roles(right_tokens)
+        left_roles = PPSTransform.tag_roles(left_tokens, left_language)
+        right_roles = PPSTransform.tag_roles(right_tokens, right_language)
 
         n = len(left_tokens)
         m = len(right_tokens)
@@ -184,7 +269,21 @@ class PPSTransform:
 
         for i in range(1, n + 1):
             for j in range(1, m + 1):
-                same = left_tokens[i - 1] == right_tokens[j - 1]
+                # Consider exact token matches as well as "similar" vowel
+                # or consonant pairs (e.g. p/b or i/ɪ) as equal for
+                # alignment purposes so substitutions in CSUBSAME_PAIRS
+                # and VSUBSAME_PAIRS don't force a mismatch in the DP.
+                left_tok = left_tokens[i - 1]
+                right_tok = right_tokens[j - 1]
+
+                if left_tok == right_tok:
+                    same = True
+                elif PPSTransform.is_vowel(left_tok) and PPSTransform.is_vowel(right_tok) and PPSTransform.vowels_are_similar(left_tok, right_tok):
+                    same = True
+                elif PPSTransform.is_consonant(left_tok) and PPSTransform.is_consonant(right_tok) and PPSTransform.consonants_are_similar(left_tok, right_tok):
+                    same = True
+                else:
+                    same = False
 
                 diag = dp[i - 1][j - 1] + (0 if same else 1)
                 delete = dp[i - 1][j] + 1
@@ -591,8 +690,8 @@ class PPSTransform:
 
         ame_tokens = PPSTransform.tokenize_ipa(ame_clean)
         es_tokens = PPSTransform.tokenize_ipa(es_clean)
-        ame_roles = PPSTransform.tag_roles(ame_tokens)
-        es_roles = PPSTransform.tag_roles(es_tokens)
+        ame_roles = PPSTransform.tag_roles(ame_tokens, "ame")
+        es_roles = PPSTransform.tag_roles(es_tokens, "es")
         consonant_changes: list[FeatureChange] = extracted["consonant_changes"]
         vowel_changes: list[FeatureChange] = extracted["vowel_changes"]
 

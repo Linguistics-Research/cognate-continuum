@@ -51,8 +51,26 @@ def test_pps_tokenize_ipa_keeps_affricates_and_multichar_vowels():
     assert PPSTransform.tokenize_ipa("/ɑˈkjuː.mju.leɪt/") == ["ɑ", "k", "ju", "m", "ju", "l", "eɪ", "t"]
 
 
-def test_pps_tag_roles_marks_tokens_around_first_vowel():
+def test_pps_tag_roles_marks_simple_onset_nucleus_coda():
     assert PPSTransform.tag_roles(["k", "ɹ", "i", "t"]) == ["onset", "onset", "nucleus", "coda"]
+
+
+def test_pps_tag_roles_splits_intervocalic_clusters():
+    ame_tokens = ["d", "e", "m", "ə", "n", "s", "t", "ɹ", "eɪ", "t"]
+    es_full_tokens = ["d", "e", "m", "o", "s", "t", "r", "a", "r"]
+    es_stem_tokens = ["d", "e", "m", "o", "s", "t", "r"]
+
+    assert PPSTransform.tag_roles(ame_tokens, "ame") == [
+        "onset", "nucleus", "onset", "nucleus", "coda",
+        "onset", "onset", "onset", "nucleus", "coda",
+    ]
+    assert PPSTransform.tag_roles(es_full_tokens, "es") == [
+        "onset", "nucleus", "onset", "nucleus", "coda",
+        "onset", "onset", "nucleus", "coda",
+    ]
+    assert PPSTransform.tag_roles(es_stem_tokens, "es") == [
+        "onset", "nucleus", "onset", "nucleus", "coda", "coda", "coda",
+    ]
 
 
 def test_pps_alignment_carries_roles_and_indices():
@@ -147,7 +165,8 @@ def test_pps_extract_features_keeps_affricate_substitution_single_cell():
 
     assert result["CAD"] == 0
     assert result["CSubDiff"] == 1
-    assert result["CCoda"] == 1
+    assert result["COns"] == 1
+    assert result["CCoda"] == 0
     assert any(
         cell.left_token == "d͡ʒ" and cell.right_token == "x"
         for cell in result["alignment"]
@@ -159,9 +178,9 @@ def test_pps_extract_features_counts_csubsame_and_csubdiff_coda_roles():
 
     assert result["CSubSame"] == 1
     assert result["CSubDiff"] == 1
-    assert result["Cons"] == 0
-    assert result["COns"] == 0
-    assert result["CCoda"] == 2
+    assert result["Cons"] == 1
+    assert result["COns"] == 1
+    assert result["CCoda"] == 1
 
 
 def test_pps_extract_features_records_feature_change_buckets():
@@ -211,8 +230,8 @@ def test_pps_extract_feature_details_returns_compact_trace_fields():
 
     assert all(key in traces for key in TRACE_KEYS)
     assert "AME normalized=ɪˈmæd͡ʒ.ɪn" in traces["normalized_forms"]
-    assert "d͡ʒ/coda" in traces["normalized_forms"]
+    assert "d͡ʒ/onset" in traces["normalized_forms"]
     assert "d͡ʒ->x" in traces["alignment_trace"]
-    assert "d͡ʒ->x (coda->coda; CSubDiff)" in traces["consonant_trace"]
+    assert "d͡ʒ->x (onset->onset; CSubDiff)" in traces["consonant_trace"]
     assert "ɪ->i (nucleus->nucleus; VSubSame)" in traces["vowel_trace"]
     assert "location_trace" not in traces
