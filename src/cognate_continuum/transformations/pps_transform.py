@@ -146,6 +146,17 @@ class PPSTransform:
         return frozenset((left, right)) in PPSTransform.CSUBSAME_PAIRS
 
     @staticmethod
+    def alignment_substitution_cost(left: str, right: str) -> int:
+        """Cost token substitutions so alignments prefer same sound classes."""
+        if left == right:
+            return 0
+        if PPSTransform.is_vowel(left) and PPSTransform.is_vowel(right):
+            return 0 if PPSTransform.vowels_are_similar(left, right) else 1
+        if PPSTransform.is_consonant(left) and PPSTransform.is_consonant(right):
+            return 0 if PPSTransform.consonants_are_similar(left, right) else 1
+        return 3
+
+    @staticmethod
     def _onset_cluster_allowed(tokens: list[str], language: str | None = None) -> bool:
         if not tokens:
             return False
@@ -269,23 +280,11 @@ class PPSTransform:
 
         for i in range(1, n + 1):
             for j in range(1, m + 1):
-                # Consider exact token matches as well as "similar" vowel
-                # or consonant pairs (e.g. p/b or i/ɪ) as equal for
-                # alignment purposes so substitutions in CSUBSAME_PAIRS
-                # and VSUBSAME_PAIRS don't force a mismatch in the DP.
                 left_tok = left_tokens[i - 1]
                 right_tok = right_tokens[j - 1]
+                substitution_cost = PPSTransform.alignment_substitution_cost(left_tok, right_tok)
 
-                if left_tok == right_tok:
-                    same = True
-                elif PPSTransform.is_vowel(left_tok) and PPSTransform.is_vowel(right_tok) and PPSTransform.vowels_are_similar(left_tok, right_tok):
-                    same = True
-                elif PPSTransform.is_consonant(left_tok) and PPSTransform.is_consonant(right_tok) and PPSTransform.consonants_are_similar(left_tok, right_tok):
-                    same = True
-                else:
-                    same = False
-
-                diag = dp[i - 1][j - 1] + (0 if same else 1)
+                diag = dp[i - 1][j - 1] + substitution_cost
                 delete = dp[i - 1][j] + 1
                 insert = dp[i][j - 1] + 1
 
@@ -293,7 +292,7 @@ class PPSTransform:
                 dp[i][j] = best
 
                 if best == diag:
-                    back[i][j] = "M" if same else "S"
+                    back[i][j] = "M" if substitution_cost == 0 else "S"
                 elif best == delete:
                     back[i][j] = "D"
                 else:

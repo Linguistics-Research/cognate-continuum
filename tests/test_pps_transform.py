@@ -94,6 +94,40 @@ def test_pps_align_segments_keeps_pair_compatibility():
     ]
 
 
+def test_pps_alignment_prefers_vowel_to_vowel_over_cross_class_substitution():
+    aligned = PPSTransform.align_segments_with_roles(
+        ["d", "ɪ", "z", "aɪ", "ɹ"],
+        ["d", "e", "s", "e"],
+    )
+
+    assert [(cell.left_token, cell.right_token) for cell in aligned] == [
+        ("d", "d"),
+        ("ɪ", "e"),
+        ("z", "s"),
+        ("aɪ", "e"),
+        ("ɹ", None),
+    ]
+    assert aligned[3].left_role == "nucleus"
+    assert aligned[3].right_role == "nucleus"
+
+
+def test_pps_alignment_keeps_intervocalic_vowels_aligned():
+    aligned = PPSTransform.align_segments_with_roles(
+        ["d", "e", "m", "ə", "n", "s", "t", "ɹ", "eɪ", "t"],
+        ["d", "e", "m", "o", "s", "t", "r"],
+    )
+
+    assert [(cell.left_token, cell.right_token) for cell in aligned[:5]] == [
+        ("d", "d"),
+        ("e", "e"),
+        ("m", "m"),
+        ("ə", "o"),
+        ("n", None),
+    ]
+    assert aligned[3].left_role == "nucleus"
+    assert aligned[3].right_role == "nucleus"
+
+
 def test_pps_extract_labels_reports_stress_syllable_and_location():
     labels = PPSTransform.extract_labels("/ɑˈkjuː.mju.leɪt/", "/a.ku'mul/")
 
