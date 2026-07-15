@@ -19,7 +19,14 @@ import unicodedata
 from typing import Optional
 from dataclasses import dataclass, field
 from .handle_ipa import HandleIPA
-from ..constants.sets import VOWELS, MULTI_CHAR_VOWELS, MULTI_CHAR_CONSONANTS
+from ..constants.sets import (
+    VOWELS,
+    ENGLISH_MULTI_CHAR_VOWELS,
+    SPANISH_MULTI_CHAR_VOWELS,
+    MULTI_CHAR_VOWELS,
+    MULTI_CHAR_CONSONANTS,
+    TIE_BARS,
+)
 
 @dataclass
 class FeatureCounts:
@@ -63,18 +70,25 @@ class PPSTransform:
     # Consonant substitutions considered "one feature" in this PPS slice.
     CSUBSAME_PAIRS = {
         frozenset(("p", "b")),
-        frozenset(("b", "β")),
-        frozenset(("β", "v")),
         frozenset(("f", "v")),
         frozenset(("ɹ", "r")),
         frozenset(("ϑ", "t")),
         frozenset(("ð", "d")),
         frozenset(("s", "z")),
-        frozenset(("ʃ", "ʒ")),
-        frozenset(("ɣ", "g")),
-        frozenset(("ɣ", "ɡ")),
-        frozenset(("k", "g")),
-        frozenset(("k", "ɡ")),
+        # frozenset(("ʃ", "ʒ")),
+        # frozenset(("ɣ", "g")),
+        # frozenset(("ɣ", "ɡ")),
+        # frozenset(("k", "g")),
+        # frozenset(("k", "ɡ")),
+        frozenset(("t", "d")),
+        frozenset(("θ", "t")), 
+        frozenset(("ð", "d")), 
+        frozenset(("t","tʃ",)),
+        frozenset(("k", "x")),
+        frozenset(("ɾ", "r")),
+        frozenset(("b", "β")),
+        frozenset(("m", "n")),
+        frozenset(("t", "tʃ")),
     }
 
     VSUBSAME_PAIRS = {
@@ -86,6 +100,10 @@ class PPSTransform:
         frozenset(("a", "ɑ")),
         frozenset(("ə", "ʌ")),
         frozenset(("ʊ", "u")),
+        frozenset(("ə", "a")),
+        frozenset(("ju", "u")),
+        frozenset(("ʌ", "a")),
+        frozenset(("eɪ", "ɛ")),
     }
 
     ENGLISH_ONSET_CLUSTERS = {
@@ -120,14 +138,73 @@ class PPSTransform:
     def _normalize_pair(ame_ipa: str | None, es_ipa: str | None) -> tuple[str, str]:
         """Canonicalize a cognate pair without losing stress markers."""
         return (
-            HandleIPA.pps_ipa_strip(ame_ipa),
-            HandleIPA.pps_ipa_strip(es_ipa),
+            PPSTransform.remove_tie_bars(HandleIPA.pps_ipa_strip(ame_ipa)),
+            PPSTransform.remove_tie_bars(HandleIPA.pps_ipa_strip(es_ipa)),
         )
 
     @staticmethod
-    def tokenize_ipa(ipa_text: str | None) -> list[str]:
+    def _multi_char_vowels_for_language(language: str | None = None) -> list[str]:
+        normalized_language = (language or "").lower()
+        if normalized_language in {"ame", "en", "eng", "english"}:
+            return ENGLISH_MULTI_CHAR_VOWELS
+        if normalized_language in {"es", "spa", "spanish"}:
+            return SPANISH_MULTI_CHAR_VOWELS
+        return MULTI_CHAR_VOWELS
+
+    @staticmethod
+    def _tokenize_ipa_with_vowels(
+        ipa_text: str | None,
+        multi_char_vowels: list[str],
+    ) -> list[str]:
+        if not ipa_text:
+            return []
+
+        multi_tokens = sorted(
+            list(multi_char_vowels) + list(MULTI_CHAR_CONSONANTS),
+            key=len,
+            reverse=True,
+        )
+
+        boundary_chars = {"ˈ", "'", "ˌ", ".", " ", ",", "/", "[", "]", "(", ")", "ː", ":"}
+        skip_chars = {"ˑ", "̃"}
+
+        tokens: list[str] = []
+        index = 0
+
+        while index < len(ipa_text):
+            character = ipa_text[index]
+
+            if character in boundary_chars:
+                index += 1
+                continue
+
+            if character in skip_chars or unicodedata.category(character) in {"Cf", "Mn"}:
+                index += 1
+                continue
+
+            matched = None
+            for token in multi_tokens:
+                if ipa_text.startswith(token, index):
+                    matched = token
+                    break
+
+            if matched is not None:
+                tokens.append(matched)
+                index += len(matched)
+            else:
+                tokens.append(character)
+                index += 1
+
+        return tokens
+
+    @staticmethod
+    def tokenize_ipa(ipa_text: str | None, language: str | None = None) -> list[str]:
         """Tokenize a PPS-normalized IPA string into vowel/consonant segments."""
-        return HandleIPA.tokenize_ipa(HandleIPA.pps_ipa_strip(ipa_text))
+        cleaned = HandleIPA.pps_ipa_strip(ipa_text)
+        return PPSTransform._tokenize_ipa_with_vowels(
+            cleaned,
+            PPSTransform._multi_char_vowels_for_language(language),
+        )
 
     @staticmethod
     def is_vowel(segment: str | None) -> bool:
@@ -144,6 +221,12 @@ class PPSTransform:
     @staticmethod
     def consonants_are_similar(left: str, right: str) -> bool:
         return frozenset((left, right)) in PPSTransform.CSUBSAME_PAIRS
+    
+    @staticmethod
+    def remove_tie_bars(value: str) -> str:
+        for tie_bar in TIE_BARS:
+            value = value.replace(tie_bar, "")
+        return value
 
     @staticmethod
     def alignment_substitution_cost(left: str, right: str) -> int:
@@ -373,12 +456,12 @@ class PPSTransform:
         return 1 if PPSTransform._stress_nucleus_index(ame_clean) != PPSTransform._stress_nucleus_index(es_clean) else 0
 
     @staticmethod
-    def _syllable_count(ipa_text: str) -> int | None:
+    def _syllable_count(ipa_text: str, language: str | None = None) -> int | None:
         if not ipa_text:
             return None
 
         vowels = VOWELS
-        multi_char_vowels = MULTI_CHAR_VOWELS
+        multi_char_vowels = PPSTransform._multi_char_vowels_for_language(language)
         boundary = {"ˈ", "'", "ˌ", ".", " ", ",", "/", "[", "]", "(", ")", "ː", ":"}
         skip_non_boundary = {"ˑ", "̃"}
 
@@ -424,7 +507,7 @@ class PPSTransform:
     @staticmethod
     def _extract_syllable_change(ame_ipa: str | None, es_ipa: str | None) -> int:
         ame_clean, es_clean = PPSTransform._normalize_pair(ame_ipa, es_ipa)
-        return 1 if PPSTransform._syllable_count(ame_clean) != PPSTransform._syllable_count(es_clean) else 0
+        return 1 if PPSTransform._syllable_count(ame_clean, "ame") != PPSTransform._syllable_count(es_clean, "es") else 0
 
     @staticmethod
     def _comparison_chars(ipa_text: str) -> list[str]:
@@ -504,8 +587,9 @@ class PPSTransform:
         if not ame_ipa or not es_ipa:
             return {}
 
-        ame_tokens = PPSTransform.tokenize_ipa(ame_ipa)
-        es_tokens = PPSTransform.tokenize_ipa(es_ipa)
+        ame_clean, es_clean = PPSTransform._normalize_pair(ame_ipa, es_ipa)
+        ame_tokens = PPSTransform.tokenize_ipa(ame_clean, "ame")
+        es_tokens = PPSTransform.tokenize_ipa(es_clean, "es")
 
         alignment = PPSTransform.align_segments_with_roles(ame_tokens, es_tokens)
 
@@ -687,8 +771,8 @@ class PPSTransform:
                 return "none"
             return "; ".join(feature_change_text(change) for change in changes)
 
-        ame_tokens = PPSTransform.tokenize_ipa(ame_clean)
-        es_tokens = PPSTransform.tokenize_ipa(es_clean)
+        ame_tokens = PPSTransform.tokenize_ipa(ame_clean, "ame")
+        es_tokens = PPSTransform.tokenize_ipa(es_clean, "es")
         ame_roles = PPSTransform.tag_roles(ame_tokens, "ame")
         es_roles = PPSTransform.tag_roles(es_tokens, "es")
         consonant_changes: list[FeatureChange] = extracted["consonant_changes"]

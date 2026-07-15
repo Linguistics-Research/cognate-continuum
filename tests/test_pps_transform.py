@@ -1,4 +1,4 @@
-from cognate_continuum import PPSTransform
+from cognate_continuum import PPSTransform, sets
 from cognate_continuum.transformations.pps_transform import AlignedSegment, FeatureChange
 
 
@@ -49,6 +49,71 @@ def test_pps_normalize_pair_strips_outer_wrappers():
 def test_pps_tokenize_ipa_keeps_affricates_and_multichar_vowels():
     assert PPSTransform.tokenize_ipa("/ɪˈmæd͡ʒ.ɪn/") == ["ɪ", "m", "æ", "d͡ʒ", "ɪ", "n"]
     assert PPSTransform.tokenize_ipa("/ɑˈkjuː.mju.leɪt/") == ["ɑ", "k", "ju", "m", "ju", "l", "eɪ", "t"]
+
+
+def test_pps_multichar_vowel_sets_are_ipa_like():
+    assert {"ɑɪ", "ɔɪ", "ɪə", "ʊə"}.issubset(sets.ENGLISH_MULTI_CHAR_VOWELS)
+    assert {"aj", "ej", "ja", "je", "jo", "ju", "oj", "wa", "we", "wi", "wo"}.issubset(
+        sets.SPANISH_MULTI_CHAR_VOWELS
+    )
+    assert {"ai", "ay", "ei", "ey", "ie", "io", "ua", "ue", "ui", "uo"}.isdisjoint(
+        sets.SPANISH_MULTI_CHAR_VOWELS
+    )
+    assert len(sets.MULTI_CHAR_VOWELS) == len(set(sets.MULTI_CHAR_VOWELS))
+
+
+def test_pps_tokenize_ipa_uses_ipa_like_diphthongs():
+    assert PPSTransform.tokenize_ipa("/ɑɪ.ɔɪ.ɪə.ʊə/") == ["ɑɪ", "ɔɪ", "ɪə", "ʊə"]
+    assert PPSTransform.tokenize_ipa("/au.aj.eu.ej.ja.je.jo.ju.oj.wa.we.wi.wo/") == [
+        "au",
+        "aj",
+        "eu",
+        "ej",
+        "ja",
+        "je",
+        "jo",
+        "ju",
+        "oj",
+        "wa",
+        "we",
+        "wi",
+        "wo",
+    ]
+
+
+def test_pps_tokenize_ipa_uses_language_specific_vowels():
+    assert PPSTransform.tokenize_ipa("/ɑɪ.ɔɪ.ɪə.ʊə/", "ame") == ["ɑɪ", "ɔɪ", "ɪə", "ʊə"]
+    assert PPSTransform.tokenize_ipa("/aj.ej.ja.je.jo.ju.oj.wa.we.wi.wo/", "es") == [
+        "aj",
+        "ej",
+        "ja",
+        "je",
+        "jo",
+        "ju",
+        "oj",
+        "wa",
+        "we",
+        "wi",
+        "wo",
+    ]
+    assert PPSTransform.tokenize_ipa("/ai.ei.ie.io.ua.ue.ui.uo/", "es") == [
+        "a",
+        "i",
+        "e",
+        "i",
+        "i",
+        "e",
+        "i",
+        "o",
+        "u",
+        "a",
+        "u",
+        "e",
+        "u",
+        "i",
+        "u",
+        "o",
+    ]
 
 
 def test_pps_tag_roles_marks_simple_onset_nucleus_coda():
@@ -128,6 +193,49 @@ def test_pps_alignment_keeps_intervocalic_vowels_aligned():
     assert aligned[3].right_role == "nucleus"
 
 
+# def test_pps_alphabetize_current_alignment_snapshot():
+#     result = PPSTransform.extract_features("/ˈælfəbetaɪz/", "/alfa'βetis/")
+
+#     assert feature_subset(result) == {
+#         "CAD": 0,
+#         "VAD": 0,
+#         "CSubSame": 1,
+#         "CSubDiff": 1,
+#         "VSubSame": 2,
+#         "VSubDiff": 1,
+#         "Cons": 1,
+#         "COns": 1,
+#         "CCoda": 1,
+#         "StrC": 1,
+#         "SyllC": 0,
+#         "LOoC": "coda",
+#     }
+#     assert [
+#         (cell.left_token, cell.right_token, cell.left_role, cell.right_role)
+#         for cell in result["alignment"]
+#     ] == [
+#         ("æ", "a", "nucleus", "nucleus"),
+#         ("l", "l", "coda", "coda"),
+#         ("f", "f", "onset", "onset"),
+#         ("ə", "a", "nucleus", "nucleus"),
+#         ("b", "β", "onset", "onset"),
+#         ("e", "e", "nucleus", "nucleus"),
+#         ("t", "t", "onset", "onset"),
+#         ("aɪ", "i", "nucleus", "nucleus"),
+#         ("z", "s", "coda", "coda"),
+#     ]
+#     assert result["consonant_changes"] == [
+#         FeatureChange("b", "β", "onset", "onset", "CSubDiff"),
+#         FeatureChange("z", "s", "coda", "coda", "CSubSame"),
+#     ]
+#     assert result["vowel_changes"] == [
+#         FeatureChange("æ", "a", "nucleus", "nucleus", "VSubSame"),
+#         FeatureChange("ə", "a", "nucleus", "nucleus", "VSubSame"),
+#         FeatureChange("aɪ", "i", "nucleus", "nucleus", "VSubDiff"),
+#     ]
+    
+
+
 def test_pps_extract_labels_reports_stress_syllable_and_location():
     labels = PPSTransform.extract_labels("/ɑˈkjuː.mju.leɪt/", "/a.ku'mul/")
 
@@ -202,7 +310,7 @@ def test_pps_extract_features_keeps_affricate_substitution_single_cell():
     assert result["COns"] == 1
     assert result["CCoda"] == 0
     assert any(
-        cell.left_token == "d͡ʒ" and cell.right_token == "x"
+        cell.left_token == "dʒ" and cell.right_token == "x"
         for cell in result["alignment"]
     )
 
@@ -210,8 +318,8 @@ def test_pps_extract_features_keeps_affricate_substitution_single_cell():
 def test_pps_extract_features_counts_csubsame_and_csubdiff_coda_roles():
     result = PPSTransform.extract_features("/daɪˈvʌld͡ʒ/", "/di'βulɣ/")
 
-    assert result["CSubSame"] == 1
-    assert result["CSubDiff"] == 1
+    assert result["CSubSame"] == 0
+    assert result["CSubDiff"] == 2
     assert result["Cons"] == 1
     assert result["COns"] == 1
     assert result["CCoda"] == 1
@@ -263,9 +371,13 @@ def test_pps_extract_feature_details_returns_compact_trace_fields():
     traces = PPSTransform.extract_feature_details("/ɪˈmæd͡ʒ.ɪn/", "/i'ma.xin/", bundle)
 
     assert all(key in traces for key in TRACE_KEYS)
-    assert "AME normalized=ɪˈmæd͡ʒ.ɪn" in traces["normalized_forms"]
-    assert "d͡ʒ/onset" in traces["normalized_forms"]
-    assert "d͡ʒ->x" in traces["alignment_trace"]
-    assert "d͡ʒ->x (onset->onset; CSubDiff)" in traces["consonant_trace"]
+    assert "AME normalized=ɪˈmædʒ.ɪn" in traces["normalized_forms"]
+    assert "dʒ/onset" in traces["normalized_forms"]
+    assert "dʒ->x" in traces["alignment_trace"]
+    assert "dʒ->x (onset->onset; CSubDiff)" in traces["consonant_trace"]
     assert "ɪ->i (nucleus->nucleus; VSubSame)" in traces["vowel_trace"]
     assert "location_trace" not in traces
+
+def test_removal_of_tie_bars():
+    assert "d͡ʒ".replace(sets.UPPER_TIE_BAR, "") == "dʒ"
+    assert "t͡ʃ".replace(sets.UPPER_TIE_BAR, "") == "tʃ"
