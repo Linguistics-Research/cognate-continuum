@@ -252,6 +252,7 @@ class PPS_v2:
         norm_ame_ipa: str
         norm_es_ipa: str
         alignment: list[tuple[str | None, str | None]]
+        model_output: dict | None = None
 
 
 
@@ -369,10 +370,40 @@ class PPS_v2:
                 feats_count.deletion_or_addition += 1
                 token_count.deletion_or_addition += 1
 
+        # run model stub (placeholder for future model integration)
+        model_out = PPS_v2.model_stub(feats_count, token_feat_counts)
+
         return PPS_v2.pps_v2_feats_result(
             total_feats=feats_count,
             split_feats=token_feat_counts,
             norm_ame_ipa=ame_ipa_norm,
             norm_es_ipa=es_ipa_norm,
             alignment=alignment,
+            model_output=model_out,
         )
+
+    @staticmethod
+    def model_stub(total_feats: "PPS_v2.pps_v2_feats", split_feats: list["PPS_v2.pps_v2_feats"]) -> dict:
+        """Placeholder model function — returns zeroed counts for now.
+
+        Kept to avoid refactoring backend that expects a model call.
+        """
+        # return a dict with the total counts of each feature as zeros (stand-in)
+        return {
+            "cons_voicing_matches": 0,
+            "cons_place_matches": 0,
+            "cons_manner_matches": 0,
+            "vow_roundness_matches": 0,
+            "vow_place_matches": 0,
+            "vow_manner_matches": 0,
+            "vow_tense_matches": 0,
+            "cons_voicing_diff": 0,
+            "cons_place_diff": 0,
+            "cons_manner_diff": 0,
+            "vow_roundness_diff": 0,
+            "vow_place_diff": 0,
+            "vow_manner_diff": 0,
+            "vow_tense_diff": 0,
+            "diphthongs_to_monothong": 0,
+            "deletion_or_addition": 0,
+        }
