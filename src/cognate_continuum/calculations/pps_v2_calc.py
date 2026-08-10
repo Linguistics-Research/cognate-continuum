@@ -178,10 +178,8 @@ class PPS_v2:
                 left_tok = left[i - 1]
                 right_tok = right[j - 1]
                 substitution_cost = PPS_v2.alignment_substitution_cost(left_tok, right_tok)
-
+                # cost to align/match/substitute
                 diag = dp[i - 1][j - 1] + substitution_cost
-
-                diag = dp[i - 1][j - 1] + (0 if substitution_cost else 1)
                 delete = dp[i - 1][j] + 1
                 insert = dp[i][j - 1] + 1
 
@@ -189,7 +187,8 @@ class PPS_v2:
                 dp[i][j] = best
 
                 if best == diag:
-                    back[i][j] = "M" if substitution_cost else "S"
+                    # substitution_cost == 0 means exact match
+                    back[i][j] = "S" if substitution_cost == 0 else "M"
                 elif best == delete:
                     back[i][j] = "D"
                 else:
@@ -252,7 +251,7 @@ class PPS_v2:
         norm_ame_ipa: str
         norm_es_ipa: str
         alignment: list[tuple[str | None, str | None]]
-        model_output: dict | None = None
+        model_output: int | None = None
 
 
 
@@ -289,6 +288,11 @@ class PPS_v2:
             # check for monothong
             ame_monothong_data = PULMONIC_VOWELS.get(ame_tok)
             es_monothong_data = PULMONIC_VOWELS.get(es_tok)
+            # tables store lists of possible entries; unwrap singletons to dict
+            if isinstance(ame_monothong_data, list) and ame_monothong_data:
+                ame_monothong_data = ame_monothong_data[0]
+            if isinstance(es_monothong_data, list) and es_monothong_data:
+                es_monothong_data = es_monothong_data[0]
             if ame_monothong_data is not None and es_monothong_data is not None:
                 # compare feats
                 equal_manner = ame_monothong_data.get("manner") == es_monothong_data.get("manner")
@@ -338,6 +342,11 @@ class PPS_v2:
             # check for both consonants
             ame_cons_data = PULMONIC_CONSONANTS.get(ame_tok)
             es_cons_data = PULMONIC_CONSONANTS.get(es_tok)
+            # unwrap lists if present
+            if isinstance(ame_cons_data, list) and ame_cons_data:
+                ame_cons_data = ame_cons_data[0]
+            if isinstance(es_cons_data, list) and es_cons_data:
+                es_cons_data = es_cons_data[0]
             if ame_cons_data is not None and es_cons_data is not None:
                 equal_manner = ame_cons_data.get("manner") == es_cons_data.get("manner")
                 equal_place = ame_cons_data.get("place") == es_cons_data.get("place")
@@ -383,27 +392,39 @@ class PPS_v2:
         )
 
     @staticmethod
-    def model_stub(total_feats: "PPS_v2.pps_v2_feats", split_feats: list["PPS_v2.pps_v2_feats"]) -> dict:
-        """Placeholder model function — returns zeroed counts for now.
+    def model_stub(total_feats: "PPS_v2.pps_v2_feats", split_feats: list["PPS_v2.pps_v2_feats"]) -> int:
+        """Simple scoring placeholder that returns an integer score derived
+        from the extracted feature counts.
 
-        Kept to avoid refactoring backend that expects a model call.
+        Formula (simple heuristic):
+            score = sum(matches) - sum(diffs) - 2 * deletion_or_addition - diphthongs_to_monothong
+
+        This uses available counts so the frontend/backend get a usable
+        integer value instead of a zeroed dict.
         """
-        # return a dict with the total counts of each feature as zeros (stand-in)
-        return {
-            "cons_voicing_matches": 0,
-            "cons_place_matches": 0,
-            "cons_manner_matches": 0,
-            "vow_roundness_matches": 0,
-            "vow_place_matches": 0,
-            "vow_manner_matches": 0,
-            "vow_tense_matches": 0,
-            "cons_voicing_diff": 0,
-            "cons_place_diff": 0,
-            "cons_manner_diff": 0,
-            "vow_roundness_diff": 0,
-            "vow_place_diff": 0,
-            "vow_manner_diff": 0,
-            "vow_tense_diff": 0,
-            "diphthongs_to_monothong": 0,
-            "deletion_or_addition": 0,
-        }
+        matches = (
+            total_feats.cons_voicing_matches
+            + total_feats.cons_place_matches
+            + total_feats.cons_manner_matches
+            + total_feats.vow_roundness_matches
+            + total_feats.vow_place_matches
+            + total_feats.vow_manner_matches
+            + total_feats.vow_tense_matches
+        )
+
+        diffs = (
+            total_feats.cons_voicing_diff
+            + total_feats.cons_place_diff
+            + total_feats.cons_manner_diff
+            + total_feats.vow_roundness_diff
+            + total_feats.vow_place_diff
+            + total_feats.vow_manner_diff
+            + total_feats.vow_tense_diff
+        )
+
+        penalty = 2 * total_feats.deletion_or_addition + total_feats.diphthongs_to_monothong
+
+        score = matches - diffs - penalty
+
+        # ensure integer
+        return int(score)

@@ -11,12 +11,9 @@ def test_pps_v2_simple_run_returns_values():
     assert isinstance(res.norm_ame_ipa, str)
     assert isinstance(res.norm_es_ipa, str)
 
-    # model_output should be present (the stub)
-    assert isinstance(res.model_output, dict)
-    # keys should exist
-    for k in [
-        "cons_voicing_matches",
-        "vow_manner_matches",
-        "deletion_or_addition",
-    ]:
-        assert k in res.model_output
+    # model_output should be present (the stub) and be an integer score
+    assert isinstance(res.model_output, int)
+
+def test_get_on_list_err():
+    res = PPS_v2.pps_feat_extract("olaaaaaaaa", "olaaaaaaaa")
+    assert True
