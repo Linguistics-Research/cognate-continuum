@@ -242,6 +242,7 @@ class PPS_v2:
         vow_manner_diff: int = 0
         vow_tense_diff: int = 0
         diphthongs_to_monothong: int = 0
+        double_diphthongs: int = 0
         deletion_or_addition: int = 0
 
     @dataclass
@@ -337,7 +338,31 @@ class PPS_v2:
                 token_count.deletion_or_addition += 1
                 continue
 
-            print("we moved passed to the last aye")
+            # handle diphthong cases
+            if ame_is_vowel and es_is_vowel:
+                is_ame_diph = (
+                    # (ame_tok in MULTI_CHAR_VOWELS) or 
+                    (ame_tok in ENGLISH_MULTI_CHAR_VOWELS)
+                    # or (ame_tok in SPANISH_MULTI_CHAR_VOWELS)
+                )
+                is_es_diph = (
+                    # (es_tok in MULTI_CHAR_VOWELS)
+                    # or (es_tok in ENGLISH_MULTI_CHAR_VOWELS)
+                    # or 
+                    (es_tok in SPANISH_MULTI_CHAR_VOWELS)
+                )
+
+                # both diphthongs
+                if is_ame_diph and is_es_diph:
+                    feats_count.double_diphthongs += 1
+                    token_count.double_diphthongs += 1
+                    continue
+
+                # diphthong -> monothong
+                if is_ame_diph != is_es_diph:
+                    feats_count.diphthongs_to_monothong += 1
+                    token_count.diphthongs_to_monothong += 1
+                    continue
 
             # check for both consonants
             ame_cons_data = PULMONIC_CONSONANTS.get(ame_tok)
@@ -422,7 +447,11 @@ class PPS_v2:
             + total_feats.vow_tense_diff
         )
 
-        penalty = 2 * total_feats.deletion_or_addition + total_feats.diphthongs_to_monothong
+        penalty = (
+            2 * total_feats.deletion_or_addition
+            + total_feats.diphthongs_to_monothong
+            + total_feats.double_diphthongs
+        )
 
         score = matches - diffs - penalty
 
