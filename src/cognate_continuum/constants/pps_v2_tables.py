@@ -1,6 +1,5 @@
 from enum import Enum
 
-
 class pul_cons_manner:
     PLOSIVE = 0
     NASAL = 1
@@ -117,64 +116,69 @@ PULMONIC_CONSONANTS = {
 
 class pul_cons_horizontal(Enum):
     FRONT = 0
-    NEAR_FRONT = 1
-    CENTRAL = 2
-    NEAR_BACK = 3
-    NEAR_BACk = 3
-    BACK = 4
+    CENTRAL = 1
+    BACK = 2
 
 class pul_cons_vertical(Enum):
     CLOSE = 0
-    NEAR_CLOSE = 1
-    CLOSE_MID = 2
-    MID = 3
-    OPEN_MID = 5
-    NEAR_OPEN = 6
-    OPEN = 7
+    MID = 1
+    OPEN = 2
 
 TENSE = "tense"
 ROUND = "round"
 
 PULMONIC_VOWELS = {
     # --- CLOSE ---
-    "i": [{"manner": pul_cons_vertical.CLOSE, "place": pul_cons_horizontal.FRONT, ROUND: False, TENSE: True}],
-    "y": [{"manner": pul_cons_vertical.CLOSE, "place": pul_cons_horizontal.FRONT, ROUND: True, TENSE: True}],
-    "ɨ": [{"manner": pul_cons_vertical.CLOSE, "place": pul_cons_horizontal.CENTRAL, ROUND: False, TENSE: True}],
-    "ʉ": [{"manner": pul_cons_vertical.CLOSE, "place": pul_cons_horizontal.CENTRAL, ROUND: True, TENSE: True}],
-    "ɯ": [{"manner": pul_cons_vertical.CLOSE, "place": pul_cons_horizontal.NEAR_BACK, ROUND: True, TENSE: True}],
-    "u": [{"manner": pul_cons_vertical.CLOSE, "place": pul_cons_horizontal.BACK, ROUND: True, TENSE: True}],
+    "i": [{"openness": pul_cons_vertical.CLOSE, "backness": pul_cons_horizontal.FRONT, ROUND: False, TENSE: True}],
+    "y": [{"openness": pul_cons_vertical.CLOSE, "backness": pul_cons_horizontal.FRONT, ROUND: True, TENSE: True}],
+    "ɨ": [{"openness": pul_cons_vertical.CLOSE, "backness": pul_cons_horizontal.CENTRAL, ROUND: False, TENSE: True}],
+    "ʉ": [{"openness": pul_cons_vertical.CLOSE, "backness": pul_cons_horizontal.CENTRAL, ROUND: True, TENSE: True}],
+    "ɯ": [{"openness": pul_cons_vertical.CLOSE, "backness": pul_cons_horizontal.BACK, ROUND: True, TENSE: True}],
+    "u": [{"openness": pul_cons_vertical.CLOSE, "backness": pul_cons_horizontal.BACK, ROUND: True, TENSE: True}],
 
     # --- NEAR-CLOSE ---
-    "ɪ": [{"manner": pul_cons_vertical.NEAR_CLOSE, "place": pul_cons_horizontal.NEAR_FRONT, ROUND: False, TENSE: False}],
-    "ʏ": [{"manner": pul_cons_vertical.NEAR_CLOSE, "place": pul_cons_horizontal.NEAR_FRONT, ROUND: True, TENSE: False}],
-    "ʊ": [{"manner": pul_cons_vertical.NEAR_CLOSE, "place": pul_cons_horizontal.NEAR_BACK, ROUND: True, TENSE: False}],
+    "ɪ": [{"openness": pul_cons_vertical.CLOSE, "backness": pul_cons_horizontal.FRONT, ROUND: False, TENSE: False}],
+    "ʊ": [{"openness": pul_cons_vertical.CLOSE, "backness": pul_cons_horizontal.BACK, ROUND: True, TENSE: False}],
+    "ʏ": [{"openness": pul_cons_vertical.MID, "backness": pul_cons_horizontal.FRONT, ROUND: True, TENSE: False}],
 
     # --- CLOSE-MID ---
-    "e": [{"manner": pul_cons_vertical.CLOSE_MID, "place": pul_cons_horizontal.FRONT, ROUND: False, TENSE: True}],
-    "ø": [{"manner": pul_cons_vertical.CLOSE_MID, "place": pul_cons_horizontal.FRONT, ROUND: True, TENSE: True}],
-    "ɘ": [{"manner": pul_cons_vertical.CLOSE_MID, "place": pul_cons_horizontal.CENTRAL, ROUND: False, TENSE: True}],
-    "ɵ": [{"manner": pul_cons_vertical.CLOSE_MID, "place": pul_cons_horizontal.CENTRAL, ROUND: True, TENSE: True}],
-    "ɤ": [{"manner": pul_cons_vertical.CLOSE_MID, "place": pul_cons_horizontal.NEAR_BACK, ROUND: True, TENSE: True}],
-    "o": [{"manner": pul_cons_vertical.CLOSE_MID, "place": pul_cons_horizontal.BACK, ROUND: True, TENSE: True}],
+    "e": [{"openness": pul_cons_vertical.MID, "backness": pul_cons_horizontal.FRONT, ROUND: False, TENSE: True}],
+    "ø": [{"openness": pul_cons_vertical.MID, "backness": pul_cons_horizontal.FRONT, ROUND: True, TENSE: True}],
+    "ɘ": [{"openness": pul_cons_vertical.MID, "backness": pul_cons_horizontal.CENTRAL, ROUND: False, TENSE: True}],
+    "ɵ": [{"openness": pul_cons_vertical.MID, "backness": pul_cons_horizontal.CENTRAL, ROUND: True, TENSE: True}],
+    "ɤ": [{"openness": pul_cons_vertical.MID, "backness": pul_cons_horizontal.BACK, ROUND: True, TENSE: True}],
+    "o": [{"openness": pul_cons_vertical.MID, "backness": pul_cons_horizontal.BACK, ROUND: True, TENSE: True}],
 
     # --- MID ---
-    "ə": [{"manner": pul_cons_vertical.MID, "place": pul_cons_horizontal.CENTRAL, ROUND: False, TENSE: False}],
+    "ə": [{"openness": pul_cons_vertical.MID, "backness": pul_cons_horizontal.CENTRAL, ROUND: False, TENSE: False}],
 
     # --- OPEN-MID ---
-    "ɛ": [{"manner": pul_cons_vertical.OPEN_MID, "place": pul_cons_horizontal.FRONT, ROUND: False, TENSE: False}],
-    "œ": [{"manner": pul_cons_vertical.OPEN_MID, "place": pul_cons_horizontal.FRONT, ROUND: True, TENSE: False}],
-    "ɜ": [{"manner": pul_cons_vertical.OPEN_MID, "place": pul_cons_horizontal.CENTRAL, ROUND: False, TENSE: True}],
-    "ɞ": [{"manner": pul_cons_vertical.OPEN_MID, "place": pul_cons_horizontal.CENTRAL, ROUND: True, TENSE: True}],
-    "ʌ": [{"manner": pul_cons_vertical.OPEN_MID, "place": pul_cons_horizontal.NEAR_BACK, ROUND: False, TENSE: False}],
-    "ɔ": [{"manner": pul_cons_vertical.OPEN_MID, "place": pul_cons_horizontal.BACK, ROUND: True, TENSE: False}],
+    "ɛ": [{"openness": pul_cons_vertical.MID, "backness": pul_cons_horizontal.FRONT, ROUND: False, TENSE: False}],
+    "œ": [{"openness": pul_cons_vertical.MID, "backness": pul_cons_horizontal.FRONT, ROUND: True, TENSE: False}],
+    "ɜ": [{"openness": pul_cons_vertical.MID, "backness": pul_cons_horizontal.CENTRAL, ROUND: False, TENSE: True}],
+    "ɞ": [{"openness": pul_cons_vertical.MID, "backness": pul_cons_horizontal.CENTRAL, ROUND: True, TENSE: True}],
+    "ʌ": [{"openness": pul_cons_vertical.MID, "backness": pul_cons_horizontal.CENTRAL, ROUND: False, TENSE: False}],
+    "ɔ": [{"openness": pul_cons_vertical.MID, "backness": pul_cons_horizontal.CENTRAL, ROUND: True, TENSE: False}],
 
     # --- NEAR-OPEN ---
-    "æ": [{"manner": pul_cons_vertical.NEAR_OPEN, "place": pul_cons_horizontal.FRONT, ROUND: False, TENSE: True}],
-    "ɐ": [{"manner": pul_cons_vertical.NEAR_OPEN, "place": pul_cons_horizontal.CENTRAL, ROUND: False, TENSE: True}],
+    "æ": [{"openness": pul_cons_vertical.OPEN, "backness": pul_cons_horizontal.FRONT, ROUND: False, TENSE: True}],
+    "ɐ": [{"openness": pul_cons_vertical.OPEN, "backness": pul_cons_horizontal.CENTRAL, ROUND: False, TENSE: True}],
 
     # --- OPEN ---
-    "a": [{"manner": pul_cons_vertical.OPEN, "place": pul_cons_horizontal.FRONT, ROUND: False, TENSE: True}],
-    "ɶ": [{"manner": pul_cons_vertical.OPEN, "place": pul_cons_horizontal.FRONT, ROUND: True, TENSE: False}],
-    "ɑ": [{"manner": pul_cons_vertical.OPEN, "place": pul_cons_horizontal.BACK, ROUND: False, TENSE: True}],
-    "ɒ": [{"manner": pul_cons_vertical.OPEN, "place": pul_cons_horizontal.BACK, ROUND: False, TENSE: False}],
+    "a": [{"openness": pul_cons_vertical.OPEN, "backness": pul_cons_horizontal.FRONT, ROUND: False, TENSE: True}],
+    "ɶ": [{"openness": pul_cons_vertical.OPEN, "backness": pul_cons_horizontal.FRONT, ROUND: True, TENSE: False}],
+    "ɑ": [{"openness": pul_cons_vertical.OPEN, "backness": pul_cons_horizontal.BACK, ROUND: False, TENSE: True}],
+    "ɒ": [{"openness": pul_cons_vertical.OPEN, "backness": pul_cons_horizontal.BACK, ROUND: False, TENSE: False}],
+}
+
+SIMILAR_TOKENS = {
+    frozenset(["ʃ", "l"]),
+    frozenset(["ju", "u"]),
+    frozenset(["ɹ", "r"]),
+    frozenset(["ɜ", "e"]),
+    frozenset(["b", "β"]),
+    frozenset(["ɪ", "i"]),
+    frozenset(["æ", "a"]),
+    frozenset(["ə", "a"]),
+    frozenset(["ɪ", "e"])
 }

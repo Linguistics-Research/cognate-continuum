@@ -36,3 +36,8 @@ def test_dataclasses():
 		feats_count.vow_place_diff=+1
 	# assert feats_count.vow_manner_matches == 1 and token_feat_counts[0].vow_manner_matches == 2
 	assert feats_count.vow_place_diff == 1
+
+def test_alignment():
+	from cognate_continuum import PPS_v2
+	assert "needs manual check" != PPS_v2.align_segments("əbalɪʃ", "aβol")
+	assert  "needs manual check" != PPS_v2.align_segments("dɪskɹɪməneɪt",	"diskrimin")

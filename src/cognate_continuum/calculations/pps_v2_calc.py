@@ -22,6 +22,7 @@ from ..constants.sets import (
 from ..constants.pps_v2_tables import (
     PULMONIC_CONSONANTS,
     PULMONIC_VOWELS,
+    SIMILAR_TOKENS,
 )
 
 class PPS_v2:
@@ -138,12 +139,17 @@ class PPS_v2:
     def alignment_substitution_cost(left: str, right: str) -> int:
         """Cost token substitutions so alignments prefer same sound classes."""
         if left == right:
-            return 0
-        if PPS_v2.is_vowel(left) and PPS_v2.is_vowel(right):
-            return 0.5
+            if PPS_v2.is_consonant(left) and PPS_v2.is_consonant(right):
+                return 0
+            else:
+                return 1
+        if frozenset([left, right]) in SIMILAR_TOKENS:
+            return 1.5
         if PPS_v2.is_consonant(left) and PPS_v2.is_consonant(right):
-            return 0.5
-        return 2
+            return 2
+        if PPS_v2.is_vowel(left) and PPS_v2.is_vowel(right):
+            return 3
+        return 4
 
     @staticmethod
     def align_segments(left: list[str], right: list[str]) -> list[tuple[Optional[str], Optional[str]]]:
@@ -231,15 +237,15 @@ class PPS_v2:
         cons_place_matches: int = 0
         cons_manner_matches: int = 0
         vow_roundness_matches: int = 0
-        vow_place_matches: int = 0 
-        vow_manner_matches: int = 0
+        vow_backness_matches: int = 0 
+        vow_openness_matches: int = 0
         vow_tense_matches: int = 0
         cons_voicing_diff: int = 0
         cons_place_diff: int = 0
         cons_manner_diff: int = 0
         vow_roundness_diff: int = 0
-        vow_place_diff: int = 0 
-        vow_manner_diff: int = 0
+        vow_backness_diff: int = 0 
+        vow_openness_diff: int = 0
         vow_tense_diff: int = 0
         diphthongs_to_monothong: int = 0
         double_diphthongs: int = 0
@@ -269,12 +275,12 @@ class PPS_v2:
         """
         Pull feats from ame and es words to prep for modeling
         * Consonants 3 feats: voicing (column pairs), place (columns), manner (row):
-            * 3 categories
+            * 3 categories (x2 for match vs difference)
         * Vowels 4 feats (roundness, place, manner, tense): 
-            * 4 categories
-        * Diphthongs to monothong (vowel): 
-            * 1 category
-        * Diphthongs or monothong to non-vowel
+            * 4 categories (x2 for match vs difference)
+        * Diphthong vowel 2 feats: 
+            * 2 categories
+        * Vowel to non-vowel
             * Deletion / addition
         """
         # setup 
@@ -296,24 +302,24 @@ class PPS_v2:
                 es_monothong_data = es_monothong_data[0]
             if ame_monothong_data is not None and es_monothong_data is not None:
                 # compare feats
-                equal_manner = ame_monothong_data.get("manner") == es_monothong_data.get("manner")
-                equal_place = ame_monothong_data.get("place") == es_monothong_data.get("place")
+                equal_openness = ame_monothong_data.get("openness") == es_monothong_data.get("openness")
+                equal_backness = ame_monothong_data.get("backness") == es_monothong_data.get("backness")
                 equal_roundness = ame_monothong_data.get("round") == es_monothong_data.get("round")
                 equal_tense = ame_monothong_data.get("tense") == es_monothong_data.get("tense")
                 
-                if equal_manner:
-                    feats_count.vow_manner_matches += 1
-                    token_count.vow_manner_matches += 1
+                if equal_openness:
+                    feats_count.vow_openness_matches += 1
+                    token_count.vow_openness_matches += 1
                 else:
-                    feats_count.vow_manner_diff += 1
-                    token_count.vow_manner_diff += 1
+                    feats_count.vow_openness_diff += 1
+                    token_count.vow_openness_diff += 1
 
-                if equal_place:
-                    feats_count.vow_place_matches += 1
-                    token_count.vow_place_matches += 1
+                if equal_backness:
+                    feats_count.vow_backness_matches += 1
+                    token_count.vow_backness_matches += 1
                 else:
-                    feats_count.vow_place_diff += 1
-                    token_count.vow_place_diff += 1
+                    feats_count.vow_backness_diff += 1
+                    token_count.vow_backness_diff += 1 
 
                 if equal_roundness:
                     feats_count.vow_roundness_matches += 1
@@ -432,8 +438,8 @@ class PPS_v2:
             + total_feats.cons_place_matches
             + total_feats.cons_manner_matches
             + total_feats.vow_roundness_matches
-            + total_feats.vow_place_matches
-            + total_feats.vow_manner_matches
+            + total_feats.vow_backness_matches
+            + total_feats.vow_openness_matches
             + total_feats.vow_tense_matches
         )
 
@@ -442,8 +448,8 @@ class PPS_v2:
             + total_feats.cons_place_diff
             + total_feats.cons_manner_diff
             + total_feats.vow_roundness_diff
-            + total_feats.vow_place_diff
-            + total_feats.vow_manner_diff
+            + total_feats.vow_backness_diff
+            + total_feats.vow_openness_diff
             + total_feats.vow_tense_diff
         )
 
