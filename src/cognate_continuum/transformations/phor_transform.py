@@ -15,6 +15,7 @@ class PHORTransform:
 
         # Standardize
         modified = HandleIPA.standardize_ipa(ipa_text)
+        modified = modified.replace('t͡ʃ', 'tʃ').replace('d͡ʒ', 'dʒ')
         
         # Remove ':' 
         if ":" in modified or "ː" in modified:

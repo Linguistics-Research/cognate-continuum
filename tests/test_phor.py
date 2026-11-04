@@ -17,14 +17,16 @@ def test_phonological_levenshtein_distance_identity_does_not_crash():
     assert out["nld"] == 1.0
 
 def test_two_char_disc_star_convert_collapses_digraphs():
-    out = PHORCalc.two_char_disc_star_convert("tʃeɪ")
-    assert out["disc_star"] == "J1"
-    assert out["chars_list"] == ["tʃ", "eɪ"]
+    assert PHORCalc.two_char_disc_star_convert("tʃeɪ") == "J1"
+    assert PHORCalc.two_char_disc_star_tokenize("tʃeɪ") == ["tʃ", "eɪ"]
 
 def test_two_char_disc_star_convert_keeps_grapheme_clusters():
-    out = PHORCalc.two_char_disc_star_convert("ɹ̠a")
-    assert out["chars_list"][0] == "ɹ̠"
-    assert out["disc_star"].startswith("ɹ̠")
+    assert PHORCalc.two_char_disc_star_convert("ɹ̠a") == "ɹ̠a"
+    assert PHORCalc.two_char_disc_star_tokenize("ɹ̠a")[0] == "ɹ̠"
+
+def test_phor_normalizes_tie_bar_affricate():
+    transformed, _ = PHORTransform.apply_ame_transformations_combined("t͡ʃ")
+    assert transformed == "tʃ"
 
 def test_phonological_levenshtein_distance_handles_digraphs():
     out = PHORCalc.phonological_levenshtein_distance("tʃ", "dʒ")

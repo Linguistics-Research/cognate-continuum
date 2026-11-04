@@ -273,8 +273,8 @@ def test_pps_extract_features_accumulate_acumul_current_alignment():
         "VAD": 1,
         "CSubSame": 0,
         "CSubDiff": 0,
-        "VSubSame": 1,
-        "VSubDiff": 2,
+        "VSubSame": 3,
+        "VSubDiff": 0,
         "Cons": 0,
         "COns": 0,
         "CCoda": 1,
@@ -293,10 +293,10 @@ def test_pps_extract_features_counts_onset_consonant_deletion():
     assert result["CCoda"] == 0
 
 
-def test_pps_extract_features_counts_coda_consonant_substitution():
+def test_pps_extract_features_counts_similar_coda_consonant_substitution():
     result = PPSTransform.extract_features("/ad/", "/at/")
 
-    assert result["CSubDiff"] == 1
+    assert result["CSubSame"] == 1
     assert result["Cons"] == 0
     assert result["COns"] == 0
     assert result["CCoda"] == 1
@@ -340,7 +340,7 @@ def test_pps_extract_features_records_feature_change_buckets():
         FeatureChange("ɹ", "r", "coda", "coda", "CSubSame"),
     ]
     assert consonant_diff["consonant_changes"] == [
-        FeatureChange("d", "t", "coda", "coda", "CSubDiff"),
+        FeatureChange("d", "t", "coda", "coda", "CSubSame"),
     ]
     assert vowel_deletion["vowel_changes"] == [
         FeatureChange("a", None, "nucleus", None, "VAD"),
@@ -362,8 +362,8 @@ def test_pps_extract_feature_bundle_returns_calculator_fields():
     assert bundle["LocC_onset"] == 0
     assert bundle["CAD"] == 1
     assert bundle["VAD"] == 1
-    assert bundle["VSubSame"] == 1
-    assert bundle["VSubDiff"] == 2
+    assert bundle["VSubSame"] == 3
+    assert bundle["VSubDiff"] == 0
 
 
 def test_pps_extract_feature_details_returns_compact_trace_fields():

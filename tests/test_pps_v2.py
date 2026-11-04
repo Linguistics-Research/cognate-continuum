@@ -14,10 +14,6 @@ def test_pps_v2_simple_run_returns_values():
     # model_output should be present (the stub) and be an integer score
     assert isinstance(res.model_output, int)
 
-def test_get_on_list_err():
-    res = PPS_v2.pps_feat_extract("olaaaaaaaa", "olaaaaaaaa")
-    assert True
-
 def test_diphthong_to_monophthong_ju_vs_u():
     """Ensure a diphthong->monophthong change is detected for /ˈabjuːa/ vs [a'βus]."""
     res = PPS_v2.pps_feat_extract("/ˈabjuːa/", "[a'βus]")

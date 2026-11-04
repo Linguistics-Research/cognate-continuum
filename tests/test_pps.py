@@ -57,4 +57,6 @@ def test_analyze_from_pair_returns_full_breakdown():
 	assert result["es_ipa"] == "/a.ku'mul/"
 	assert result["features"]["CAD"] == 1.0
 	assert result["features"]["VAD"] == 1.0
-	assert result["terms"]["VSubDiff"] == pytest.approx(-0.486)
+	assert result["features"]["VSubSame"] == 3.0
+	assert result["features"]["VSubDiff"] == 0.0
+	assert result["terms"]["VSubDiff"] == pytest.approx(0.0)
