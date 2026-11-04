@@ -144,13 +144,13 @@ class PPS_v2:
             else:
                 return 1
         if frozenset([left, right]) in SIMILAR_TOKENS:
-            return 1.5
+            return 1.2
         if PPS_v2.is_consonant(left) and PPS_v2.is_consonant(right):
-            return 2
+            return 1.4
         if PPS_v2.is_vowel(left) and PPS_v2.is_vowel(right):
-            return 3
-        return 4
-
+            return 1.8
+        return 2
+    
     @staticmethod
     def align_segments(left: list[str], right: list[str]) -> list[tuple[Optional[str], Optional[str]]]:
         """
