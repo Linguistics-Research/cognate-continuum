@@ -57,7 +57,8 @@ class ScrapeWiktionary:
         if not isinstance(html, str) or not html.strip():
             return ScrapeWiktionary._empty_result(cleaned_word)
 
-        base_ipa = ScrapeWiktionary._extract_spanish_ipa(html)
+        regional_ipa = ScrapeWiktionary._extract_spanish_ipa_variants(html)
+        base_ipa = regional_ipa.get("spain") or ScrapeWiktionary._extract_spanish_ipa(html)
         if base_ipa is None:
             return ScrapeWiktionary._empty_result(cleaned_word)
 
@@ -65,6 +66,7 @@ class ScrapeWiktionary:
             "valid": True,
             "word": parse.get("title", cleaned_word),
             "base_ipa": base_ipa,
+            "regional_ipa": regional_ipa,
             "transformed_ipa": tr.apply_es_transformations(base_ipa),
             "source": "wiktionary",
             "source_url": ScrapeWiktionary.PAGE_URL.format(
@@ -121,7 +123,36 @@ class ScrapeWiktionary:
             return None
 
         candidates.sort(key=lambda candidate: candidate[0])
-        return candidates[0][1]
+        return candidates[0][2]
+
+    @staticmethod
+    def _extract_spanish_ipa_variants(html: str) -> dict[str, str]:
+        document = BeautifulSoup(html, "html.parser")
+        spanish_section = ScrapeWiktionary._spanish_section(document)
+        if spanish_section is None:
+            return {}
+
+        candidates = []
+        for table in spanish_section.select("table.pron-graf"):
+            candidates.extend(ScrapeWiktionary._ipa_candidates_from_table(table))
+
+        variants: dict[str, str] = {}
+        generic_candidates = []
+        for rank, label, ipa in candidates:
+            normalized_label = label.casefold()
+            if "no seseante" in normalized_label:
+                variants.setdefault("spain", ipa)
+            elif "seseante" in normalized_label:
+                variants.setdefault("latin_american", ipa)
+            else:
+                generic_candidates.append((rank, ipa))
+
+        if generic_candidates:
+            generic_candidates.sort(key=lambda candidate: candidate[0])
+            generic_ipa = generic_candidates[0][1]
+            variants.setdefault("latin_american", generic_ipa)
+
+        return variants
 
     @staticmethod
     def _spanish_section(document: BeautifulSoup) -> BeautifulSoup | None:
@@ -180,7 +211,7 @@ class ScrapeWiktionary:
             if ipa is None:
                 continue
 
-            candidates.append((ScrapeWiktionary._pronunciation_rank(label), ipa))
+            candidates.append((ScrapeWiktionary._pronunciation_rank(label), label, ipa))
 
         return candidates
 
@@ -212,6 +243,7 @@ class ScrapeWiktionary:
             "valid": valid,
             "word": word,
             "base_ipa": None,
+            "regional_ipa": {},
             "transformed_ipa": None,
             "source": "wiktionary",
         }
@@ -222,6 +254,7 @@ class ScrapeWiktionary:
             "valid": None,
             "word": word,
             "base_ipa": None,
+            "regional_ipa": {},
             "transformed_ipa": "ERR",
             "error": error,
             "source": "wiktionary",

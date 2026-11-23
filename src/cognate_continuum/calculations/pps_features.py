@@ -19,13 +19,13 @@ from ..constants.sets import (
     MULTI_CHAR_CONSONANTS,
     TIE_BARS,
 )
-from ..constants.pps_v2_tables import (
+from ..constants.pps_feature_tables import (
     PULMONIC_CONSONANTS,
     PULMONIC_VOWELS,
     SIMILAR_TOKENS,
 )
 
-class PPS_v2:
+class PPS:
     @dataclass
     class AlignedSegment:
         left_token: Optional[str]
@@ -45,8 +45,8 @@ class PPS_v2:
     def _normalize_pair(ame_ipa: str | None, es_ipa: str | None) -> tuple[str, str]:
         """Canonicalize a cognate pair without losing stress markers."""
         return (
-            PPS_v2.remove_tie_bars(HandleIPA.pps_ipa_strip(ame_ipa)),
-            PPS_v2.remove_tie_bars(HandleIPA.pps_ipa_strip(es_ipa)),
+            PPS.remove_tie_bars(HandleIPA.pps_ipa_strip(ame_ipa)),
+            PPS.remove_tie_bars(HandleIPA.pps_ipa_strip(es_ipa)),
         )
 
     @staticmethod
@@ -108,9 +108,9 @@ class PPS_v2:
     def tokenize_ipa(ipa_text: str | None, language: str | None = None) -> list[str]:
         """Tokenize a PPS-normalized IPA string into vowel/consonant segments."""
         cleaned = HandleIPA.pps_ipa_strip(ipa_text)
-        return PPS_v2._tokenize_ipa(
+        return PPS._tokenize_ipa(
             cleaned,
-            PPS_v2._multi_char_vowels_for_language(language),
+            PPS._multi_char_vowels_for_language(language),
         )
 
     @staticmethod
@@ -139,15 +139,15 @@ class PPS_v2:
     def alignment_substitution_cost(left: str, right: str) -> int:
         """Cost token substitutions so alignments prefer same sound classes."""
         if left == right:
-            if PPS_v2.is_consonant(left) and PPS_v2.is_consonant(right):
+            if PPS.is_consonant(left) and PPS.is_consonant(right):
                 return 0
             else:
                 return 1
         if frozenset([left, right]) in SIMILAR_TOKENS:
             return 1.2
-        if PPS_v2.is_consonant(left) and PPS_v2.is_consonant(right):
+        if PPS.is_consonant(left) and PPS.is_consonant(right):
             return 1.4
-        if PPS_v2.is_vowel(left) and PPS_v2.is_vowel(right):
+        if PPS.is_vowel(left) and PPS.is_vowel(right):
             return 1.8
         return 2
     
@@ -183,7 +183,7 @@ class PPS_v2:
             for j in range(1, m + 1):
                 left_tok = left[i - 1]
                 right_tok = right[j - 1]
-                substitution_cost = PPS_v2.alignment_substitution_cost(left_tok, right_tok)
+                substitution_cost = PPS.alignment_substitution_cost(left_tok, right_tok)
                 # cost to align/match/substitute
                 diag = dp[i - 1][j - 1] + substitution_cost
                 delete = dp[i - 1][j] + 1
@@ -225,14 +225,14 @@ class PPS_v2:
     @staticmethod
     def _preset_pair(ame_ipa: str | None, es_ipa: str | None):
         # tokenize
-        ame_tok = PPS_v2.tokenize_ipa(ame_ipa, "ame")
-        es_tok = PPS_v2.tokenize_ipa(es_ipa, "es")
+        ame_tok = PPS.tokenize_ipa(ame_ipa, "ame")
+        es_tok = PPS.tokenize_ipa(es_ipa, "es")
         # align tokenized segments
-        aligned = PPS_v2.align_segments(ame_tok, es_tok)
+        aligned = PPS.align_segments(ame_tok, es_tok)
         return aligned
 
     @dataclass
-    class pps_v2_feats:
+    class FeatureCounts:
         cons_voicing_matches: int = 0
         cons_place_matches: int = 0
         cons_manner_matches: int = 0
@@ -252,9 +252,9 @@ class PPS_v2:
         deletion_or_addition: int = 0
 
     @dataclass
-    class pps_v2_feats_result:
-        total_feats: PPS_v2.pps_v2_feats
-        split_feats: list[PPS_v2.pps_v2_feats]
+    class PPSResult:
+        total_feats: PPS.FeatureCounts
+        split_feats: list[PPS.FeatureCounts]
         norm_ame_ipa: str
         norm_es_ipa: str
         alignment: list[tuple[str | None, str | None]]
@@ -271,7 +271,7 @@ class PPS_v2:
     # * Diphthongs or monothong to non-vowel
     #     * Deletion / addition
     @staticmethod
-    def pps_feat_extract(ame_ipa: str | None, es_ipa: str | None):
+    def extract_features(ame_ipa: str | None, es_ipa: str | None):
         """
         Pull feats from ame and es words to prep for modeling
         * Consonants 3 feats: voicing (column pairs), place (columns), manner (row):
@@ -284,13 +284,13 @@ class PPS_v2:
             * Deletion / addition
         """
         # setup 
-        ame_ipa_norm, es_ipa_norm = PPS_v2._normalize_pair(ame_ipa, es_ipa)
-        alignment = PPS_v2._preset_pair(ame_ipa_norm, es_ipa_norm)
-        feats_count = PPS_v2.pps_v2_feats()
-        token_feat_counts: list[PPS_v2.pps_v2_feats] = []
+        ame_ipa_norm, es_ipa_norm = PPS._normalize_pair(ame_ipa, es_ipa)
+        alignment = PPS._preset_pair(ame_ipa_norm, es_ipa_norm)
+        feats_count = PPS.FeatureCounts()
+        token_feat_counts: list[PPS.FeatureCounts] = []
         # compare tokens
         for ame_tok, es_tok in alignment:
-            token_count = PPS_v2.pps_v2_feats()
+            token_count = PPS.FeatureCounts()
             token_feat_counts.append(token_count)
             # check for monothong
             ame_monothong_data = PULMONIC_VOWELS.get(ame_tok)
@@ -336,8 +336,8 @@ class PPS_v2:
                     token_count.vow_tense_diff += 1
                 continue
             # check for vowel in general
-            es_is_vowel = PPS_v2.is_vowel(es_tok)
-            ame_is_vowel = PPS_v2.is_vowel(ame_tok)
+            es_is_vowel = PPS.is_vowel(es_tok)
+            ame_is_vowel = PPS.is_vowel(ame_tok)
             # if one side is vowel and the other is not, count as addition/deletion
             if ame_is_vowel != es_is_vowel:
                 feats_count.deletion_or_addition += 1
@@ -411,9 +411,9 @@ class PPS_v2:
                 token_count.deletion_or_addition += 1
 
         # run model stub (placeholder for future model integration)
-        model_out = PPS_v2.model_stub(feats_count, token_feat_counts)
+        model_out = PPS.model_stub(feats_count, token_feat_counts)
 
-        return PPS_v2.pps_v2_feats_result(
+        return PPS.PPSResult(
             total_feats=feats_count,
             split_feats=token_feat_counts,
             norm_ame_ipa=ame_ipa_norm,
@@ -423,7 +423,7 @@ class PPS_v2:
         )
 
     @staticmethod
-    def model_stub(total_feats: "PPS_v2.pps_v2_feats", split_feats: list["PPS_v2.pps_v2_feats"]) -> int:
+    def model_stub(total_feats: "PPS.FeatureCounts", split_feats: list["PPS.FeatureCounts"]) -> int:
         """Simple scoring placeholder that returns an integer score derived
         from the extracted feature counts.
 

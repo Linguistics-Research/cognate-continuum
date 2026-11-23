@@ -1,8 +1,8 @@
-from cognate_continuum.calculations.pps_v2_calc import PPS_v2
+from cognate_continuum import PPS
 
 
-def test_pps_v2_simple_run_returns_values():
-    res = PPS_v2.pps_feat_extract("[həˈloʊ]", "/ˈola/")
+def test_pps_extract_features_returns_values():
+    res = PPS.extract_features("[həˈloʊ]", "/ˈola/")
 
     assert res is not None
     assert res.total_feats is not None
@@ -16,7 +16,7 @@ def test_pps_v2_simple_run_returns_values():
 
 def test_diphthong_to_monophthong_ju_vs_u():
     """Ensure a diphthong->monophthong change is detected for /ˈabjuːa/ vs [a'βus]."""
-    res = PPS_v2.pps_feat_extract("/ˈabjuːa/", "[a'βus]")
+    res = PPS.extract_features("/ˈabjuːa/", "[a'βus]")
 
     assert res is not None
     # one diphthong->monothong change should be detected

@@ -55,6 +55,10 @@ def test_wiktionary_es_scrape_prefers_no_seseante_ipa(monkeypatch):
     assert result["valid"] is True
     assert result["word"] == "gracias"
     assert result["base_ipa"] == "[ˈgɾaθjas]"
+    assert result["regional_ipa"] == {
+        "latin_american": "[ˈgɾasjas]",
+        "spain": "[ˈgɾaθjas]",
+    }
     assert result["transformed_ipa"] is not None
 
 
@@ -76,3 +80,18 @@ def test_wiktionary_es_scrape_returns_empty_result_for_missing_page(monkeypatch)
     assert result["valid"] is False
     assert result["base_ipa"] is None
     assert result["transformed_ipa"] is None
+
+
+def test_wiktionary_generic_pronunciation_defaults_to_latin_american():
+    html = """
+    <div class="mw-heading mw-heading2">
+        <h2 id="Español"><span id="es" class="headline-lang"></span>Español</h2>
+    </div>
+    <table class="pron-graf">
+        <tr><td>Pronunciación (AFI)</td><td>[ˈgɾasjas]</td></tr>
+    </table>
+    """
+
+    assert ScrapeWiktionary._extract_spanish_ipa_variants(html) == {
+        "latin_american": "[ˈgɾasjas]",
+    }

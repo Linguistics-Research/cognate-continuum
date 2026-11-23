@@ -1,4 +1,4 @@
-from .calculations import PHORCalc, PPS, RussianPhonetic, WeberOrden, MiscCalc, matrix_builder, PPS_v2
+from .calculations import PHORCalc, PPS, PPSRegression, RussianPhonetic, WeberOrden, MiscCalc, matrix_builder
 from .scrape import ScrapeFreeDictionary, ScrapeOEDLearners, ScrapeWiktionary
 from .transformations import DiscStar, HandleIPA, PHORTransform, RussianTransform, PPSTransform
 from .constants import types, sets
@@ -10,6 +10,7 @@ __all__ = [
 	"PHORCalc",
 	"PHORTransform",
 	"PPS",
+	"PPSRegression",
 	"RussianPhonetic",
 	"RussianTransform",
 	"ScrapeOED",
@@ -20,6 +21,5 @@ __all__ = [
     "sets",
     "MiscCalc",
     "matrix_builder",
-	"PPSTransform",
-    "PPS_v2"
+	"PPSTransform"
 ]

@@ -1,6 +1,6 @@
 import pytest
 
-from cognate_continuum import PPS, PPSTransform
+from cognate_continuum import PPSRegression, PPSTransform
 
 
 def base_features():
@@ -20,38 +20,38 @@ def test_missing_feature_raises():
 	features = base_features()
 	features.pop("VSubSame")
 	with pytest.raises(ValueError, match="Missing required PPS feature"):
-		PPS.predict(features)
+		PPSRegression.predict(features)
 
 
 def test_unknown_feature_raises_when_strict():
 	features = base_features()
 	features["StrC"] = 1
 	with pytest.raises(ValueError, match="Unknown PPS feature"):
-		PPS.predict(features)
+		PPSRegression.predict(features)
 
 
 def test_locc_onset_must_be_binary():
 	features = base_features()
 	features["LocC_onset"] = 2
 	with pytest.raises(ValueError, match="LocC_onset"):
-		PPS.predict(features)
+		PPSRegression.predict(features)
 
 
 def test_negative_counts_rejected():
 	features = base_features()
 	features["CAD"] = -1
 	with pytest.raises(ValueError, match="cannot be negative"):
-		PPS.predict(features)
+		PPSRegression.predict(features)
 
 
 def test_predict_from_pair_smoke_example_from_verified_outputs():
-	score = PPS.predict_from_pair("/ɑˈkjuː.mju.leɪt/", "/a.ku'mul/")
+	score = PPSRegression.predict_from_pair("/ɑˈkjuː.mju.leɪt/", "/a.ku'mul/")
 	bundle = PPSTransform.extract_feature_bundle("/ɑˈkjuː.mju.leɪt/", "/a.ku'mul/")
 
-	assert score == pytest.approx(PPS.predict(bundle, allow_extra=True))
+	assert score == pytest.approx(PPSRegression.predict(bundle, allow_extra=True))
 	
 def test_analyze_from_pair_returns_full_breakdown():
-	result = PPS.analyze_from_pair("/ɑˈkjuː.mju.leɪt/", "/a.ku'mul/")
+	result = PPSRegression.analyze_from_pair("/ɑˈkjuː.mju.leɪt/", "/a.ku'mul/")
 
 	assert result["ame_ipa"] == "/ɑˈkjuː.mju.leɪt/"
 	assert result["es_ipa"] == "/a.ku'mul/"
