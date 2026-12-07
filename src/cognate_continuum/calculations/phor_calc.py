@@ -395,13 +395,24 @@ class PHORCalc:
         :string s1: word from a language
         :string s2: word from another language
         '''
-        try:
-            reps1 = PHORCalc.PHOR_TABLES[s1]
-            reps2 = PHORCalc.PHOR_TABLES[s2]
-            # print(f"{s1}: {reps1}")
-            # print(f"{s2}: {reps2}")
-        except KeyError as e:
-            raise ValueError(f"Phoneme not found in PHOR table: {e.args[0]}")
+        missing_symbols = [
+            (label, symbol)
+            for label, symbol in (("source", s1), ("target", s2))
+            if symbol not in PHORCalc.PHOR_TABLES
+        ]
+        if missing_symbols:
+            details = "; ".join(
+                f"{label} {symbol!r} ("
+                f"{' '.join(f'U+{ord(character):04X}' for character in symbol)})"
+                for label, symbol in missing_symbols
+            )
+            raise ValueError(
+                f"Unsupported PHOR IPA character(s): {details}. "
+                "These character(s) are not supported by PHOR."
+            )
+
+        reps1 = PHORCalc.PHOR_TABLES[s1]
+        reps2 = PHORCalc.PHOR_TABLES[s2]
         
         min_norm = float("inf")
 
