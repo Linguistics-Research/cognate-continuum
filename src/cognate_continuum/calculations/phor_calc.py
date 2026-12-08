@@ -229,6 +229,13 @@ class PHORCalc:
         ",": "" # weird standarization with ɹ̠
     }
 
+    @staticmethod
+    def disc_star_symbol_to_ipa(symbol: str) -> str:
+        return next(
+            (ipa for ipa, disc_star in PHORCalc.two_char_disc_star.items() if disc_star == symbol),
+            symbol,
+        )
+
     def ipa_tokens(s: str) -> list[str]:
         # Tokenize by grapheme cluster so base+combining marks stay together (e.g., ɹ̠, s̺)
         return re.findall(r"\X", s)
@@ -402,9 +409,11 @@ class PHORCalc:
         ]
         if missing_symbols:
             details = "; ".join(
-                f"{label} {symbol!r} ("
-                f"{' '.join(f'U+{ord(character):04X}' for character in symbol)})"
+                f"{label} {ipa_symbol!r} ("
+                f"{f'DISC* {symbol!r}; ' if ipa_symbol != symbol else ''}"
+                f"{' '.join(f'U+{ord(character):04X}' for character in ipa_symbol)})"
                 for label, symbol in missing_symbols
+                for ipa_symbol in (PHORCalc.disc_star_symbol_to_ipa(symbol),)
             )
             raise ValueError(
                 f"Unsupported PHOR IPA character(s): {details}. "

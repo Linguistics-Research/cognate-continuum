@@ -1,4 +1,4 @@
-# import pytest
+import pytest
 from cognate_continuum import PHORCalc, PHORTransform, DiscStar
 from cognate_continuum import WeberOrden as WO
 
@@ -32,3 +32,7 @@ def test_phonological_levenshtein_distance_handles_digraphs():
     out = PHORCalc.phonological_levenshtein_distance("tʃ", "dʒ")
     assert "ld" in out
     assert out["lengths"] == (1, 1)
+
+def test_phoneme_distance_error_reports_original_ipa_for_disc_star_symbol():
+    with pytest.raises(ValueError, match=r"target 'ɪə' \(DISC\* '7'; U\+026A U\+0259\)"):
+        PHORCalc.phoneme_distance("p", "7")
